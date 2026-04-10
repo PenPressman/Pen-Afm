@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClearAFM — Atomic Force Microscopy Analysis</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0e0f11;
+  --bg2: #141517;
+  --bg3: #1a1c1f;
+  --bg4: #222428;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8e6e0;
+  --text2: #9a9690;
+  --text3: #5a5855;
+  --accent: #5b8dee;
+  --accent2: #3d6fd4;
+  --green: #4caf7d;
+  --amber: #d4a44c;
+  --red: #d45c5c;
+  --teal: #4cb8b8;
+  --font-mono: 'DM Mono', monospace;
+  --font-serif: 'Instrument Serif', serif;
+  --font-sans: 'Inter', sans-serif;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-size: 13px;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 48px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.logo-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.logo-name em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.logo-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tab {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+}
+.tab:hover { color: var(--text2); background: var(--bg3); }
+.tab.active { color: var(--text); background: var(--bg3); border-color: var(--border2); }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--text3);
+  letter-spacing: 0.3px;
+}
+
+.pill.active { color: var(--green); border-color: rgba(76,175,125,0.3); background: rgba(76,175,125,0.08); }
+
+/* ─── LAYOUT ─── */
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ─── SIDEBAR LEFT ─── */
+.sidebar-left {
+  border-right: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-left::-webkit-scrollbar { width: 3px; }
+.sidebar-left::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.s-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.s-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Upload */
+.upload-drop {
+  border: 1px dashed var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg3);
+}
+.upload-drop:hover, .upload-drop.drag { border-color: var(--accent); background: rgba(91,141,238,0.06); }
+.upload-drop.loaded { border-color: var(--green); border-style: solid; background: rgba(76,175,125,0.05); }
+
+.upload-icon {
+  width: 28px; height: 28px;
+  margin: 0 auto 8px;
+  color: var(--text3);
+}
+
+.upload-main { font-size: 12px; color: var(--text2); font-weight: 500; }
+.upload-sub { font-size: 10px; color: var(--text3); margin-top: 3px; font-family: var(--font-mono); }
+
+/* Controls */
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.ctrl-name { font-size: 11px; color: var(--text2); }
+.ctrl-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  min-width: 36px;
+  text-align: right;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 3px;
+  background: var(--bg4);
+  border-radius: 2px;
+  outline: none;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid var(--bg2);
+}
+input[type=range]::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), var(--bg4) var(--pct, 50%));
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* Colormap */
+.cm-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.cm-swatch {
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: border-color 0.1s;
+  position: relative;
+  overflow: hidden;
+}
+.cm-swatch.active { border-color: #fff; }
+.cm-swatch span {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  position: absolute;
+  bottom: 2px; left: 0; right: 0;
+  text-align: center;
+  color: rgba(255,255,255,0.85);
+  text-shadow: 0 0 4px rgba(0,0,0,1);
+}
+
+/* Buttons */
+.btn-row { display: flex; flex-direction: column; gap: 5px; }
+
+.btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.1s;
+  letter-spacing: 0.3px;
+}
+.btn:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+.btn.primary { background: var(--accent2); color: white; border-color: transparent; }
+.btn.primary:hover { background: var(--accent); }
+.btn.active-op { border-color: var(--accent); color: var(--accent); }
+.btn-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text3);
+  flex-shrink: 0;
+}
+.btn.active-op .btn-dot { background: var(--accent); }
+
+/* ─── CANVAS AREA ─── */
+.canvas-area {
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.canvas-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  flex-shrink: 0;
+}
+
+.tool-btn {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text3);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  transition: all 0.1s;
+}
+.tool-btn:hover { background: var(--bg3); color: var(--text2); }
+.tool-btn.active { background: var(--bg4); color: var(--accent); border-color: var(--border2); }
+
+.tool-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+
+.canvas-info {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-left: auto;
+  display: flex;
+  gap: 14px;
+}
+
+.canvas-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+#afm-canvas {
+  border-radius: var(--radius-lg);
+  max-width: 100%;
+  max-height: 100%;
+  display: none;
+  cursor: crosshair;
+  image-rendering: pixelated;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--text3);
+  text-align: center;
+}
+
+.empty-big {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-style: italic;
+  color: var(--text3);
+  opacity: 0.5;
+}
+
+.empty-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  opacity: 0.4;
+}
+
+/* Colorbar */
+#colorbar-canvas {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  display: none;
+}
+
+/* Profile panel */
+.profile-panel {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(14,15,17,0.95);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  width: 380px;
+  display: none;
+  z-index: 20;
+  backdrop-filter: blur(8px);
+}
+.profile-panel.show { display: block; }
+.profile-hdr {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+#profile-canvas { width: 100%; height: 70px; }
+
+/* Three-point overlay */
+.tp-handle {
+  position: absolute;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid #d4a44c;
+  background: rgba(212,164,76,0.25);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  display: none;
+  z-index: 50;
+  user-select: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.5);
+  transition: background 0.1s, transform 0.1s;
+}
+.tp-handle:hover { background: rgba(212,164,76,0.5); }
+.tp-handle:active { cursor: grabbing; transform: translate(-50%,-50%) scale(1.2); }
+.tp-handle-label {
+  position: absolute;
+  top: -18px; left: 50%;
+  transform: translateX(-50%);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: #d4a44c;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  white-space: nowrap;
+}
+
+/* ─── SIDEBAR RIGHT ─── */
+.sidebar-right {
+  border-left: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Stats grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.stat-card {
+  background: var(--bg3);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+}
+.stat-name {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text3);
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.stat-val {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1;
+}
+.stat-unit {
+  font-size: 9px;
+  color: var(--text3);
+  margin-top: 2px;
+  font-family: var(--font-mono);
+}
+
+/* Histogram */
+#hist-canvas {
+  width: 100%;
+  height: 80px;
+  border-radius: var(--radius);
+  background: var(--bg3);
+  display: block;
+}
+
+/* AI Panel */
+.ai-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+
+.ai-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--text3);
+}
+.ai-dot.ready { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.ai-dot.thinking {
+  background: var(--amber);
+  animation: throb 0.8s ease-in-out infinite alternate;
+}
+@keyframes throb { from { opacity: 0.3; } to { opacity: 1; } }
+
+.ai-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.ai-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+.ai-body::-webkit-scrollbar { width: 3px; }
+.ai-body::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.ai-placeholder {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text3);
+  line-height: 1.7;
+}
+
+.ai-response {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.75;
+  display: none;
+}
+
+.ai-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin: 1px 2px;
+  vertical-align: baseline;
+}
+.ai-tag.good { background: rgba(76,175,125,0.15); color: var(--green); border: 1px solid rgba(76,175,125,0.2); }
+.ai-tag.warn { background: rgba(212,164,76,0.15); color: var(--amber); border: 1px solid rgba(212,164,76,0.2); }
+.ai-tag.info { background: rgba(91,141,238,0.15); color: var(--accent); border: 1px solid rgba(91,141,238,0.2); }
+
+.ai-actions {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Operations log */
+.op-log {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  max-height: 90px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.op-log::-webkit-scrollbar { width: 2px; }
+.op-log::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.op-entry {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  padding: 2px 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.op-entry::before {
+  content: '›';
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.op-entry.ok::before { color: var(--green); content: '✓'; }
+.op-entry.err::before { color: var(--red); content: '✗'; }
+
+/* Section tabs for right sidebar */
+.r-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.r-tab {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.1s;
+  letter-spacing: 0.5px;
+}
+.r-tab:hover { color: var(--text2); }
+.r-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.r-pane { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.r-pane.show { display: flex; }
+
+#file-input { display: none; }
+
+/* Notification toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 10px 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+  z-index: 999;
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Processing mode indicator */
+.mode-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(91,141,238,0.1);
+  color: var(--accent);
+  border: 1px solid rgba(91,141,238,0.2);
+  letter-spacing: 0.3px;
+}
+
+/* Canvas overlay for line drawing */
+#overlay-canvas {
+  position: absolute;
+  pointer-events: all;
+  cursor: crosshair;
+  border-radius: var(--radius-lg);
+}
+
+/* Scan param inputs */
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.param-label { font-size: 11px; color: var(--text2); flex: 1; }
+.param-input {
+  width: 72px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 8px;
+  outline: none;
+  text-align: right;
+}
+.param-input:focus { border-color: var(--accent); }
+.param-unit { font-family: var(--font-mono); font-size: 10px; color: var(--text3); width: 20px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <span class="logo-name">Clear<em>AFM</em></span>
+    <span class="logo-tag">surface analysis · v0.3</span>
+  </div>
+  <div class="topbar-center">
+    <div class="tab active" onclick="switchTab('process')">process</div>
+    <div class="tab" onclick="switchTab('compare')">compare</div>
+    <div class="tab" onclick="switchTab('export')">export</div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" id="file-pill">no file loaded</span>
+    <span class="pill active" id="status-pill">ready</span>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout" id="main-layout">
+
+  <!-- ═══ PROCESS TAB (default) ═══ -->
+  <div id="tab-process" class="tab-panel" style="display:contents;">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar-left">
+
+    <!-- Upload -->
+    <div class="s-section">
+      <div class="s-label">image source</div>
+      <div class="upload-drop" id="upload-drop"
+           onclick="document.getElementById('file-input').click()"
+           ondragover="e=>e.preventDefault()" ondrop="handleDrop(event)">
+        <svg class="upload-icon" viewBox="0 0 28 28" fill="none">
+          <rect x="3" y="3" width="22" height="22" rx="4" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M3 18 L9 12 L14 16 L20 9 L25 14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+          <circle cx="8.5" cy="8.5" r="2" stroke="currentColor" stroke-width="1" fill="none"/>
+        </svg>
+        <div class="upload-main" id="up-main">Drop AFM image</div>
+        <div class="upload-sub" id="up-sub">IBW · ASC · PNG · JPG · TIF</div>
+      </div>
+      <input type="file" id="file-input" accept=".ibw,.asc,.csv,image/*,.tif,.tiff" onchange="loadFile(event)">
+    </div>
+
+    <!-- Scan parameters -->
+    <div class="s-section">
+      <div class="s-label">scan parameters</div>
+      <div class="param-row">
+        <span class="param-label">Scan size X</span>
+        <input class="param-input" id="p-sx" type="number" value="5.0" step="0.1" oninput="updateParams()">
+        <span class="param-unit">μm</span>
+      </div>
+      <div class="param-row">
+        <span class="param-label">Scan size Y</span>
+        <input class="param-input" id="p-sy" type="number" value="5.0" step="0.1" oninput="updateParams()">
+        <span class="param-unit">μm</span>
+      </div>
+      <div class="param-row">
+        <span class="param-label">Z scale</span>
+        <input class="param-input" id="p-zs" type="number" value="20.0" step="1" oninput="updateParams()">
+        <span class="param-unit">nm</span>
+      </div>
+    </div>
+
+    <!-- Display -->
+    <div class="s-section">
+      <div class="s-label">display range <span class="mode-badge" id="range-mode-badge">full</span></div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-name">Min (nm)</span>
+        <span class="ctrl-val" id="cv-zmin">—</span>
+      </div>
+      <input type="range" id="sl-zmin" min="0" max="1000" value="0" step="1" oninput="onRangeSlider()">
+
+      <div class="ctrl-row">
+        <span class="ctrl-name">Max (nm)</span>
+        <span class="ctrl-val" id="cv-zmax">—</span>
+      </div>
+      <input type="range" id="sl-zmax" min="0" max="1000" value="1000" step="1" oninput="onRangeSlider()">
+
+      <div style="display:flex; gap:5px; margin-top:4px;">
+        <button class="btn" style="flex:1; justify-content:center; font-size:10px; padding:5px 4px;" onclick="resetRange()">reset range</button>
+        <button class="btn" style="flex:1; justify-content:center; font-size:10px; padding:5px 4px;" onclick="autoRange()">auto 2%</button>
+      </div>
+
+      <div style="margin-top:10px;">
+        <div class="ctrl-row">
+          <span class="ctrl-name">Interpolation</span>
+        </div>
+        <div style="display:flex; gap:5px; margin-top:4px;" id="interp-btns">
+          <button class="btn active-op" id="ib-nearest" style="flex:1; justify-content:center; font-size:10px; padding:5px 4px;" onclick="setInterp('nearest')">pixel-exact</button>
+          <button class="btn" id="ib-bilinear" style="flex:1; justify-content:center; font-size:10px; padding:5px 4px;" onclick="setInterp('bilinear')">bilinear</button>
+          <button class="btn" id="ib-bicubic" style="flex:1; justify-content:center; font-size:10px; padding:5px 4px;" onclick="setInterp('bicubic')">bicubic</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colormap -->
+    <div class="s-section">
+      <div class="s-label">colormap <span class="mode-badge" style="font-size:9px; padding:1px 5px;">gwyddion = default</span></div>
+      <div class="cm-grid" id="cm-grid"></div>
+    </div>
+
+    <!-- Processing operations -->
+    <div class="s-section">
+      <div class="s-label">leveling <span class="mode-badge" id="mode-badge">none</span></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-mean" onclick="levelMean()">
+          <div class="btn-dot"></div> Mean plane subtract
+        </button>
+        <button class="btn" id="btn-poly1" onclick="levelPoly(1)">
+          <div class="btn-dot"></div> Polynomial (1st order)
+        </button>
+        <button class="btn" id="btn-poly2" onclick="levelPoly(2)">
+          <div class="btn-dot"></div> Polynomial (2nd order)
+        </button>
+        <button class="btn" id="btn-3pt" onclick="startThreePoint()">
+          <div class="btn-dot"></div> Three-point level
+        </button>
+        <div id="btn-3pt-controls" style="display:none; gap:5px; flex-direction:column;">
+          <button class="btn primary" style="justify-content:center;" onclick="applyThreePoint()">✓ Apply plane</button>
+          <button class="btn" style="justify-content:center; color:var(--red); border-color:var(--red);" onclick="cancelThreePoint()">✗ Cancel</button>
+        </div>
+        <button class="btn" id="btn-rowmed" onclick="levelRowMedian()">
+          <div class="btn-dot"></div> Row median subtract
+        </button>
+      </div>
+    </div>
+
+    <div class="s-section">
+      <div class="s-label">correction</div>
+      <div class="btn-row">
+        <button class="btn" id="btn-scar" onclick="correctHorizontalScars()">
+          <div class="btn-dot"></div> Fix horizontal scars
+        </button>
+        <button class="btn" id="btn-median" onclick="medianFilter()">
+          <div class="btn-dot"></div> Median filter 3×3
+        </button>
+        <button class="btn" id="btn-invert" onclick="invertData()">
+          <div class="btn-dot"></div> Invert Z
+        </button>
+        <button class="btn" id="btn-undo" onclick="undoLast()">
+          <div class="btn-dot"></div> Undo last operation
+        </button>
+      </div>
+    </div>
+
+    <div class="s-section" style="margin-top:auto; border-top:1px solid var(--border);">
+      <div class="btn-row">
+        <button class="btn" id="export-btn" onclick="exportFigure()" style="border-color: var(--green); color: var(--green); position:relative;">
+          ↓ &nbsp;Export PNG figure
+          <span style="position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:9px; opacity:0.6; font-family:var(--font-mono);">saves to downloads</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-area">
+    <div class="canvas-toolbar">
+      <button class="tool-btn active" id="tb-pan" title="Pan/View" onclick="setTool('pan')">⊹</button>
+      <button class="tool-btn" id="tb-line" title="Line profile" onclick="setTool('line')">╱</button>
+      <button class="tool-btn" id="tb-step" title="Step height" onclick="setTool('step')">⊢</button>
+      <button class="tool-btn" id="tb-area" title="Roughness area" onclick="setTool('area')">⬜</button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" title="Zoom in" onclick="zoomIn()">＋</button>
+      <button class="tool-btn" title="Zoom out" onclick="zoomOut()">－</button>
+      <button class="tool-btn" title="Reset zoom" onclick="resetZoom()">⟳</button>
+      <div class="tool-sep"></div>
+      <div class="canvas-info">
+        <span id="ci-pos">x: — y: —</span>
+        <span id="ci-z">z: —</span>
+        <span id="ci-zoom">100%</span>
+      </div>
+      <button onclick="exportFigure()" style="margin-left:auto; background:transparent; border:1px solid var(--green); color:var(--green); border-radius:6px; padding:4px 12px; font-family:var(--font-mono); font-size:10px; cursor:pointer; letter-spacing:0.3px; transition:background 0.1s;" onmouseover="this.style.background='rgba(76,175,125,0.1)'" onmouseout="this.style.background='transparent'">↓ export PNG</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-big">drop an AFM image</div>
+        <div class="empty-sub">ibw · asc · png · jpg · tif</div>
+      </div>
+      <canvas id="afm-canvas"></canvas>
+      <canvas id="overlay-canvas"
+        onmousemove="onCanvasMove(event)"
+        onmousedown="onCanvasDown(event)"
+        onmouseup="onCanvasUp(event)"
+        onclick="onCanvasClick(event)"
+        onmouseleave="onCanvasLeave(event)"
+      ></canvas>
+      <canvas id="colorbar-canvas" width="52" height="220"></canvas>
+      <div class="profile-panel" id="profile-panel">
+        <div class="profile-hdr">
+          <span id="profile-title">line profile</span>
+          <span id="profile-stats" style="color:var(--accent)"></span>
+        </div>
+        <canvas id="profile-canvas"></canvas>
+      </div>
+      <!-- Three-point markers -->
+      <div class="tp-handle" id="tp-0" data-idx="0"><span class="tp-handle-label">1</span></div>
+      <div class="tp-handle" id="tp-1" data-idx="1"><span class="tp-handle-label">2</span></div>
+      <div class="tp-handle" id="tp-2" data-idx="2"><span class="tp-handle-label">3</span></div>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar-right">
+    <div class="r-tabs">
+      <div class="r-tab active" onclick="switchRTab('stats')">stats</div>
+      <div class="r-tab" onclick="switchRTab('hist')">histogram</div>
+      <div class="r-tab" onclick="switchRTab('log')">log</div>
+    </div>
+
+    <!-- Stats pane -->
+    <div class="r-pane show" id="rp-stats">
+      <div class="s-section" style="flex:1; overflow-y:auto;">
+        <div class="s-label">surface statistics</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-name">Rq (RMS)</div>
+            <div class="stat-val" id="s-rq">—</div>
+            <div class="stat-unit">nm</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Ra (mean)</div>
+            <div class="stat-val" id="s-ra">—</div>
+            <div class="stat-unit">nm</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Rsk (skew)</div>
+            <div class="stat-val" id="s-rsk">—</div>
+            <div class="stat-unit">dimensionless</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Rku (kurt.)</div>
+            <div class="stat-val" id="s-rku">—</div>
+            <div class="stat-unit">dimensionless</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Z range</div>
+            <div class="stat-val" id="s-zrange">—</div>
+            <div class="stat-unit">nm</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Z mean</div>
+            <div class="stat-val" id="s-zmean">—</div>
+            <div class="stat-unit">nm</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Step Δz</div>
+            <div class="stat-val" id="s-step">—</div>
+            <div class="stat-unit">nm</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-name">Terrace w.</div>
+            <div class="stat-val" id="s-terrace">—</div>
+            <div class="stat-unit">nm</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="s-label" style="margin-bottom:6px;">step edge detection</div>
+          <div class="btn-row">
+            <button class="btn" onclick="detectStepEdges()"><div class="btn-dot"></div> Detect step edges</button>
+            <button class="btn" onclick="clearOverlay()"><div class="btn-dot"></div> Clear overlay</button>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="s-label" style="margin-bottom:6px;">area selection stats</div>
+          <div class="stat-card" style="grid-column:span 2; margin-bottom:0;">
+            <div class="stat-name">Selected region Rq</div>
+            <div class="stat-val" id="s-sel-rq" style="font-size:13px;">draw a box with area tool</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histogram pane -->
+    <div class="r-pane" id="rp-hist">
+      <div class="s-section" style="flex:1; display:flex; flex-direction:column; gap:10px;">
+        <div class="s-label">height distribution</div>
+        <canvas id="hist-canvas"></canvas>
+        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text3); line-height:1.8;" id="hist-info">
+          Load an image to see height distribution.
+        </div>
+        <div class="s-label" style="margin-top:4px;">bearing ratio</div>
+        <canvas id="bearing-canvas" style="width:100%; height:60px; border-radius:var(--radius); background:var(--bg3); display:block;"></canvas>
+      </div>
+    </div>
+
+    <!-- Log pane -->
+    <div class="r-pane" id="rp-log">
+      <div class="s-section" style="flex:1; overflow-y:auto;" id="log-scroll">
+        <div class="s-label">operation log</div>
+        <div id="op-log-entries"></div>
+      </div>
+    </div>
+
+    <!-- AI panel always visible -->
+    <div class="ai-panel">
+      <div class="ai-hdr">
+        <div class="ai-dot" id="ai-dot"></div>
+        <span class="ai-title">AI Analysis</span>
+        <span class="mode-badge" id="ai-model-tag" style="margin-left:auto;">claude</span>
+      </div>
+      <div class="ai-body">
+        <div class="ai-placeholder" id="ai-placeholder">
+          Load an image and click<br>
+          "Analyze with AI" to get<br>
+          automated surface analysis:<br><br>
+          · step edges & terraces<br>
+          · roughness assessment<br>
+          · scan artifacts<br>
+          · substrate suitability<br>
+          · growth recommendations
+        </div>
+        <div class="ai-response" id="ai-response"></div>
+      </div>
+      <div class="ai-actions">
+        <div style="text-align:center; padding: 8px 0; font-family:var(--font-mono); font-size:11px; color:var(--text3); letter-spacing:0.5px;">
+          ✦ &nbsp;AI analysis &mdash; <em style="color:var(--amber);">coming soon</em>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  </div> <!-- end tab-process -->
+
+  <!-- ═══ COMPARE TAB ═══ -->
+  <div id="tab-compare" class="tab-panel" style="display:none; grid-column:1/-1; flex-direction:column; overflow:hidden;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; height:100%; gap:0; overflow:hidden;">
+
+      <!-- Image A -->
+      <div style="display:flex; flex-direction:column; border-right:1px solid var(--border); overflow:hidden;">
+        <div style="display:flex; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--bg2); flex-shrink:0;">
+          <span style="font-family:var(--font-mono); font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px;">Image A</span>
+          <button class="btn" style="font-size:10px; padding:4px 10px;" onclick="document.getElementById('cmp-file-a').click()">load file</button>
+          <input type="file" id="cmp-file-a" style="display:none;" accept=".ibw,.asc,image/*" onchange="loadCompareFile(event,'a')">
+          <span style="font-family:var(--font-mono); font-size:10px; color:var(--text3); margin-left:auto;" id="cmp-label-a">no file</span>
+        </div>
+        <div style="flex:1; display:flex; align-items:center; justify-content:center; background:var(--bg); overflow:hidden; position:relative;" id="cmp-wrap-a">
+          <div style="font-family:var(--font-mono); font-size:12px; color:var(--text3);" id="cmp-empty-a">load image A</div>
+          <canvas id="cmp-canvas-a" style="display:none; image-rendering:pixelated; max-width:100%; max-height:100%;"></canvas>
+        </div>
+        <div style="padding:8px 16px; border-top:1px solid var(--border); background:var(--bg2); font-family:var(--font-mono); font-size:11px; color:var(--text2); display:flex; gap:16px; flex-shrink:0;">
+          <span>Rq: <span id="cmp-rq-a" style="color:var(--accent);">—</span> nm</span>
+          <span>Ra: <span id="cmp-ra-a" style="color:var(--accent);">—</span> nm</span>
+          <span>Rsk: <span id="cmp-rsk-a" style="color:var(--accent);">—</span></span>
+          <span>Z range: <span id="cmp-zr-a" style="color:var(--accent);">—</span> nm</span>
+        </div>
+      </div>
+
+      <!-- Image B -->
+      <div style="display:flex; flex-direction:column; overflow:hidden;">
+        <div style="display:flex; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--bg2); flex-shrink:0;">
+          <span style="font-family:var(--font-mono); font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px;">Image B</span>
+          <button class="btn" style="font-size:10px; padding:4px 10px;" onclick="document.getElementById('cmp-file-b').click()">load file</button>
+          <input type="file" id="cmp-file-b" style="display:none;" accept=".ibw,.asc,image/*" onchange="loadCompareFile(event,'b')">
+          <span style="font-family:var(--font-mono); font-size:10px; color:var(--text3); margin-left:auto;" id="cmp-label-b">no file</span>
+        </div>
+        <div style="flex:1; display:flex; align-items:center; justify-content:center; background:var(--bg); overflow:hidden; position:relative;" id="cmp-wrap-b">
+          <div style="font-family:var(--font-mono); font-size:12px; color:var(--text3);" id="cmp-empty-b">load image B</div>
+          <canvas id="cmp-canvas-b" style="display:none; image-rendering:pixelated; max-width:100%; max-height:100%;"></canvas>
+        </div>
+        <div style="padding:8px 16px; border-top:1px solid var(--border); background:var(--bg2); font-family:var(--font-mono); font-size:11px; color:var(--text2); display:flex; gap:16px; flex-shrink:0;">
+          <span>Rq: <span id="cmp-rq-b" style="color:var(--accent);">—</span> nm</span>
+          <span>Ra: <span id="cmp-ra-b" style="color:var(--accent);">—</span> nm</span>
+          <span>Rsk: <span id="cmp-rsk-b" style="color:var(--accent);">—</span></span>
+          <span>Z range: <span id="cmp-zr-b" style="color:var(--accent);">—</span> nm</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ EXPORT TAB ═══ -->
+  <div id="tab-export" class="tab-panel" style="display:none; grid-column:1/-1; align-items:center; justify-content:center; padding:40px;">
+    <div style="max-width:560px; width:100%;">
+      <div style="font-family:var(--font-serif); font-size:22px; font-style:italic; color:var(--text); margin-bottom:6px;">Export figure</div>
+      <div style="font-family:var(--font-mono); font-size:11px; color:var(--text3); margin-bottom:28px;">saves a publication-ready PNG to your Downloads folder</div>
+
+      <!-- Options -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;">
+
+        <div class="stat-card">
+          <div class="stat-name">background</div>
+          <div style="display:flex; gap:6px; margin-top:6px;" id="exp-bg-btns">
+            <button class="btn active-op" id="exp-bg-dark" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('bg','dark')">dark</button>
+            <button class="btn" id="exp-bg-light" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('bg','light')">light</button>
+            <button class="btn" id="exp-bg-transparent" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('bg','transparent')">transparent</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-name">scale bar</div>
+          <div style="display:flex; gap:6px; margin-top:6px;" id="exp-sb-btns">
+            <button class="btn active-op" id="exp-sb-on" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('scalebar',true)">on</button>
+            <button class="btn" id="exp-sb-off" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('scalebar',false)">off</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-name">colorbar</div>
+          <div style="display:flex; gap:6px; margin-top:6px;" id="exp-cb-btns">
+            <button class="btn active-op" id="exp-cb-on" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('colorbar',true)">on</button>
+            <button class="btn" id="exp-cb-off" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('colorbar',false)">off</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-name">stats footer</div>
+          <div style="display:flex; gap:6px; margin-top:6px;" id="exp-ft-btns">
+            <button class="btn active-op" id="exp-ft-on" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('footer',true)">on</button>
+            <button class="btn" id="exp-ft-off" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('footer',false)">off</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-name">resolution</div>
+          <div style="display:flex; gap:6px; margin-top:6px;" id="exp-res-btns">
+            <button class="btn" id="exp-res-1x" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('res',1)">1×</button>
+            <button class="btn active-op" id="exp-res-2x" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('res',2)">2×</button>
+            <button class="btn" id="exp-res-4x" style="flex:1; font-size:10px; justify-content:center; padding:5px 4px;" onclick="setExportOpt('res',4)">4×</button>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-name">filename</div>
+          <input class="param-input" id="exp-filename" type="text" value="clearafm-figure" style="width:100%; margin-top:6px; text-align:left;">
+        </div>
+
+      </div>
+
+      <!-- Preview info -->
+      <div style="background:var(--bg3); border-radius:var(--radius); padding:12px 16px; margin-bottom:20px; font-family:var(--font-mono); font-size:11px; color:var(--text2); line-height:1.8;" id="exp-preview-info">
+        Load an image first to see export details.
+      </div>
+
+      <button onclick="exportFigure()" style="width:100%; padding:12px; border-radius:var(--radius-lg); background:var(--green); color:#fff; border:none; font-family:var(--font-mono); font-size:13px; cursor:pointer; letter-spacing:0.5px; transition:opacity 0.15s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+        ↓ &nbsp; Download PNG
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  raw: null,          // Float32Array of raw height values [0..1]
+  processed: null,    // Float32Array after operations
+  W: 0, H: 0,
+  scanX: 5.0, scanY: 5.0, zScale: 20.0,
+  colormap: 'gwyddion',
+  tool: 'pan',
+  zoom: 1.0,
+  panX: 0, panY: 0,
+  isDragging: false,
+  dragStart: null,
+  lineStart: null,
+  areaStart: null,
+  areaEnd: null,
+  threePoints: [],
+  threePointMode: false,
+  threePointDragging: -1,
+  stepEdgesVisible: false,
+  history: [],
+  operationsLog: [],
+  // Display range (in normalized [0..1] units, mapped from nm sliders)
+  dispMin: 0.0,
+  dispMax: 1.0,
+  interp: 'nearest',   // 'nearest' | 'bilinear' | 'bicubic'
+  dataMinNm: 0,
+  dataMaxNm: 20,
+};
+
+const canvas = document.getElementById('afm-canvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay-canvas');
+const octx = overlay.getContext('2d');
+const colorbarCanvas = document.getElementById('colorbar-canvas');
+const cbCtx = colorbarCanvas.getContext('2d');
+
+// ═══════════════════════════════════════════════════════
+// COLORMAPS
+// ═══════════════════════════════════════════════════════
+const COLORMAPS = {
+  thermal: ['#000000','#1a0030','#5c0060','#9a1060','#d44030','#f58020','#f8d060','#ffffff'],
+  gray:    ['#000000','#1c1c1c','#444','#6e6e6e','#999','#c4c4c4','#e4e4e4','#ffffff'],
+  // Gwyddion default "Gwyddion.net" colormap — dark blue→cyan→green→yellow→red→white
+  gwyddion:['#00008b','#0050c8','#00a0c0','#00c878','#78dc00','#f0c800','#f06400','#c80000','#ffffff'],
+  viridis: ['#440154','#3b528b','#21918c','#5ec962','#fde725','#fde725','#ffff80','#ffffff'],
+  hot:     ['#000000','#550000','#aa0000','#ff0000','#ff8800','#ffdd00','#ffffff','#ffffff'],
+  copper:  ['#000000','#200d00','#4a2000','#7a3800','#b05500','#d07030','#e89060','#ffd6a0'],
+  ocean:   ['#000030','#002060','#004080','#1070a0','#40a0b8','#80c8d0','#c0e8e8','#ffffff'],
+  plasma:  ['#0d0887','#5302a3','#8b0aa5','#b83289','#db5c68','#f48849','#febc2a','#f0f921'],
+  inferno: ['#000004','#160b39','#420a68','#6a176e','#932667','#bc3754','#dd513a','#f37819','#fca50a','#f6d746','#fcffa4'],
+};
+
+function buildColormapGrid() {
+  const g = document.getElementById('cm-grid');
+  g.innerHTML = '';
+  Object.entries(COLORMAPS).forEach(([name, stops]) => {
+    const d = document.createElement('div');
+    d.className = 'cm-swatch' + (name === state.colormap ? ' active' : '');
+    d.title = name;
+    d.style.background = `linear-gradient(to right, ${stops.join(',')})`;
+    d.innerHTML = `<span>${name}</span>`;
+    d.onclick = () => { state.colormap = name; buildColormapGrid(); renderDisplay(); };
+    g.appendChild(d);
+  });
+}
+
+function cmapLookup(t, name) {
+  const stops = COLORMAPS[name];
+  t = Math.max(0, Math.min(1, t));
+  const idx = t * (stops.length - 1);
+  const lo = Math.floor(idx), hi = Math.min(lo + 1, stops.length - 1);
+  const f = idx - lo;
+  return lerpHex(stops[lo], stops[hi], f);
+}
+
+function hexToRgb(h) {
+  const v = parseInt(h.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+function lerpHex(a, b, t) {
+  const ca = hexToRgb(a), cb = hexToRgb(b);
+  return [
+    Math.round(ca[0] + (cb[0]-ca[0])*t),
+    Math.round(ca[1] + (cb[1]-ca[1])*t),
+    Math.round(ca[2] + (cb[2]-ca[2])*t),
+  ];
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE LOADING
+// ═══════════════════════════════════════════════════════
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+
+function loadFile(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const updateUI = () => {
+    document.getElementById('up-main').textContent = file.name;
+    document.getElementById('up-sub').textContent = `${(file.size/1024).toFixed(0)} KB`;
+    document.getElementById('upload-drop').classList.add('loaded');
+    document.getElementById('file-pill').textContent = file.name.slice(0,20);
+    logOp(`Loaded: ${file.name}`, 'ok');
+  };
+  if (ext === 'ibw') {
+    loadIBWFile(file, updateUI);
+  } else if (['asc','csv','txt'].includes(ext)) {
+    loadASCFile(file);
+    updateUI();
+  } else {
+    loadImageFile(file);
+    updateUI();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// IBW PARSER — Igor Binary Wave v2/v5
+// Written from scratch based on the publicly documented
+// WaveMetrics TN003 spec. No third-party code used.
+// ═══════════════════════════════════════════════════════
+function loadIBWFile(file, onDone) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const buf = e.target.result;
+      const dv = new DataView(buf);
+
+      // First 2 bytes: version (little-endian short)
+      // If version field reads as a large number, data is big-endian (Mac)
+      let le = true;
+      let version = dv.getInt16(0, true);
+      if (version < 1 || version > 10) {
+        // Try big-endian
+        version = dv.getInt16(0, false);
+        le = false;
+      }
+
+      let dataOffset, npnts, nDim, type, sfA, sfB, noteOffset, noteSize;
+
+      if (version === 2) {
+        // BinHeader2: version(2) + wfmSize(4) + noteSize(4) + pictSize(4) + checksum(2) = 16 bytes
+        // WaveHeader2 starts at 16
+        // type at offset 16+4+4 = 24? Let's follow the struct:
+        // WaveHeader2: next(4), creationDate(4), modDate(4), npnts(4), type(2), ...
+        // Data type
+        type    = dv.getInt16(16 + 12, le);
+        npnts   = dv.getInt32(16 + 8, le);
+        // nDim not in v2; it's a 1D wave by default, but AFM images are stored as 2D
+        // For v2 AFM files the dimensions are sqrt(npnts) x sqrt(npnts)
+        const side = Math.round(Math.sqrt(npnts));
+        nDim = [side, side, 0, 0];
+        // sfA (delta) and sfB (offset) for dimensions — in WaveHeader2
+        // sfA[0] at offset 16+26, sfA[1] at 16+34 (each 8 bytes double)
+        sfA = [dv.getFloat64(16+26, le), dv.getFloat64(16+34, le)];
+        sfB = [dv.getFloat64(16+42, le), dv.getFloat64(16+50, le)];
+        dataOffset = 16 + 110; // sizeof(WaveHeader2) - 4 (wData placeholder)
+        const wfmSize  = dv.getInt32(2, le);
+        const noteSz   = dv.getInt32(6, le);
+        noteOffset = 16 + wfmSize;
+        noteSize   = noteSz;
+
+      } else if (version === 5) {
+        // BinHeader5: 64 bytes total
+        //   version(2) checksum(2) wfmSize(4) formulaSize(4) noteSize(4)
+        //   dataEUnitsSize(4) dimEUnitsSize(4*4) dimLabelsSize(4*4)
+        //   sIndicesSize(4) optionsSize1(4) optionsSize2(4)
+        // WaveHeader5 (excl. wData placeholder): 320 bytes
+        // Wave data: at byte offset 64+320 = 384
+        const BH = 64, WH = 320;
+        const wfmSize   = dv.getInt32(4,  le);
+        const formulaSz = dv.getInt32(8,  le);
+        const noteSz    = dv.getInt32(12, le);
+
+        // WaveHeader5 layout (verified against real Asylum MFP-3D file):
+        //   next(4) creationDate(4) modDate(4) npnts(4)  → 16
+        //   type(2) dLock(2)                             → 20
+        //   whpad1[6]                                    → 26
+        //   whVersion(2)                                 → 28
+        //   bname[28] (MAX_WAVE_NAME5=27, +null = 28)    → 56
+        //   whpad2(4)                                    → 60  ← NOT 64
+        //   dataUnits[4]                                 → 64  ← NOT 68
+        //   nDim[4] × int32                              → 68  (confirmed: values 256,256,4,0)
+        //   sfA[4] × float64                             → 84  (confirmed: 3.92e-8 m/px)
+        //   sfB[4] × float64                             → 116
+        const WO = BH;
+        npnts = dv.getInt32(WO + 12, le);
+        type  = dv.getInt16(WO + 16, le);
+
+        // nDim at WO+68 (empirically confirmed)
+        nDim = [
+          dv.getInt32(WO + 68, le),
+          dv.getInt32(WO + 72, le),
+          dv.getInt32(WO + 76, le),
+          dv.getInt32(WO + 80, le),
+        ];
+        // sfA at WO+84 (empirically confirmed: 3.921e-8 = 1e-5/255)
+        sfA = [
+          dv.getFloat64(WO + 84,  le),
+          dv.getFloat64(WO + 92,  le),
+          dv.getFloat64(WO + 100, le),
+          dv.getFloat64(WO + 108, le),
+        ];
+        // sfB at WO+116
+        sfB = [
+          dv.getFloat64(WO + 116, le),
+          dv.getFloat64(WO + 124, le),
+          dv.getFloat64(WO + 132, le),
+          dv.getFloat64(WO + 140, le),
+        ];
+        dataOffset = BH + WH;   // = 384
+        noteOffset = BH + wfmSize + formulaSz;
+        noteSize   = noteSz;
+
+      } else {
+        throw new Error(`Unsupported IBW version: ${version}`);
+      }
+
+      // ── Data type decoding ──
+      // type flags from IgorBin.h:
+      // NT_CMPLX=1, NT_FP32=2, NT_FP64=4, NT_INT8=8, NT_INT16=0x10, NT_INT32=0x20, NT_UNSIGNED=0x40
+      const NT_FP32     = 0x02;
+      const NT_FP64     = 0x04;
+      const NT_INT8     = 0x08;
+      const NT_INT16    = 0x10;
+      const NT_INT32    = 0x20;
+      const NT_UNSIGNED = 0x40;
+      const baseType = type & ~(0x01 | NT_UNSIGNED);
+
+      let bytesPerPoint;
+      if      (baseType === NT_FP32)  bytesPerPoint = 4;
+      else if (baseType === NT_FP64)  bytesPerPoint = 8;
+      else if (baseType === NT_INT8)  bytesPerPoint = 1;
+      else if (baseType === NT_INT16) bytesPerPoint = 2;
+      else if (baseType === NT_INT32) bytesPerPoint = 4;
+      else                            bytesPerPoint = 4; // fallback
+
+      // ── Dimensions ──
+      // Asylum AFM ibw files are typically 2D: nDim[0]=cols, nDim[1]=rows
+      // For version 2, we estimated above
+      let W = nDim[0] || Math.round(Math.sqrt(npnts));
+      let H = nDim[1] || W;
+      if (H === 0) H = W;
+      const totalPts = W * H;
+
+      // ── Read raw data ──
+      const rawArr = new Float32Array(totalPts);
+      for (let i = 0; i < totalPts; i++) {
+        const off = dataOffset + i * bytesPerPoint;
+        if (off + bytesPerPoint > buf.byteLength) break;
+        if      (baseType === NT_FP32)  rawArr[i] = dv.getFloat32(off, le);
+        else if (baseType === NT_FP64)  rawArr[i] = dv.getFloat64(off, le);
+        else if (baseType === NT_INT8)  rawArr[i] = (type & NT_UNSIGNED) ? dv.getUint8(off) : dv.getInt8(off);
+        else if (baseType === NT_INT16) rawArr[i] = (type & NT_UNSIGNED) ? dv.getUint16(off,le) : dv.getInt16(off,le);
+        else if (baseType === NT_INT32) rawArr[i] = (type & NT_UNSIGNED) ? dv.getUint32(off,le) : dv.getInt32(off,le);
+      }
+
+      // ── Parse wave note for Asylum AFM metadata ──
+      // The note is plain ASCII text with key:value pairs separated by \r or \n
+      let note = '';
+      if (noteSize > 0 && noteOffset + noteSize <= buf.byteLength) {
+        const noteBytes = new Uint8Array(buf, noteOffset, noteSize);
+        note = new TextDecoder('ascii', {fatal: false}).decode(noteBytes);
+      }
+
+      const scanSizeX = parseNoteValue(note, ['FastScanSize','ScanSize','XRange','Width']) * 1e6
+                     || (sfA[0] * (nDim[0]||1) * 1e6)
+                     || 5.0;
+      const scanSizeY = parseNoteValue(note, ['SlowScanSize','YRange','Height']) * 1e6
+                     || (sfA[1] * (nDim[1]||1) * 1e6)
+                     || scanSizeX;
+      // Z scale: try note first (meters→nm), then derive from data range
+      let zScale = parseNoteValue(note, ['ZScanSize','ZRange','HeightRange','ZScale']) * 1e9;
+
+      const channel = parseNoteString(note, ['Channel1DataType','Channel','DataType','ImageType']) || 'Height';
+
+      // ── Normalize to [0,1] — data is in meters for Asylum height images ──
+      let mn = Infinity, mx = -Infinity;
+      for (let i = 0; i < totalPts; i++) {
+        if (!isFinite(rawArr[i])) continue;
+        if (rawArr[i] < mn) mn = rawArr[i];
+        if (rawArr[i] > mx) mx = rawArr[i];
+      }
+      const range = mx - mn || 1;
+      // If z scale wasn't in note, derive from data range (already in meters)
+      if (!zScale || zScale <= 0) zScale = Math.abs(range) * 1e9;
+      if (!zScale || zScale <= 0) zScale = 20.0;
+      const normalized = new Float32Array(totalPts);
+      for (let i = 0; i < totalPts; i++) {
+        normalized[i] = isFinite(rawArr[i]) ? (rawArr[i] - mn) / range : 0;
+      }
+
+      // ── Update state ──
+      state.W = W;
+      state.H = H;
+      state.raw = normalized;
+      state.processed = normalized.slice();
+      state.history = [];
+
+      // Update scan params from file metadata
+      if (scanSizeX > 0) {
+        state.scanX = parseFloat(scanSizeX.toFixed(3));
+        state.scanY = parseFloat(scanSizeY.toFixed(3));
+        document.getElementById('p-sx').value = state.scanX;
+        document.getElementById('p-sy').value = state.scanY;
+      }
+      if (zScale > 0) {
+        state.zScale = parseFloat(zScale.toFixed(2));
+        document.getElementById('p-zs').value = state.zScale;
+      }
+
+      logOp(`IBW v${version} · ${W}×${H}px · ${state.scanX.toFixed(2)}×${state.scanY.toFixed(2)} μm · channel: ${channel}`, 'ok');
+      if (note) logOp(`Metadata parsed from wave note (${note.length} chars)`, 'ok');
+      toast(`Loaded IBW — ${W}×${H}, ${state.scanX.toFixed(2)} μm`);
+
+      initCanvas();
+      renderDisplay();
+      computeStats();
+      onDone();
+
+    } catch(err) {
+      logOp(`IBW parse error: ${err.message}`, 'err');
+      toast(`IBW error: ${err.message}`);
+      console.error('IBW parse error:', err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseNoteValue(note, keys) {
+  for (const key of keys) {
+    // Matches "Key: value" or "Key=value", case-insensitive, with optional units
+    const re = new RegExp(key + '[:\\s=]+([\\d.eE+\\-]+)', 'i');
+    const m = note.match(re);
+    if (m) {
+      const v = parseFloat(m[1]);
+      if (isFinite(v) && v > 0) return v;
+    }
+  }
+  return 0;
+}
+
+function parseNoteString(note, keys) {
+  for (const key of keys) {
+    const re = new RegExp(key + '[:\\s=]+([\\w\\s]+)', 'i');
+    const m = note.match(re);
+    if (m) return m[1].trim();
+  }
+  return null;
+}
+
+function loadImageFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const tmpC = document.createElement('canvas');
+      tmpC.width = img.width; tmpC.height = img.height;
+      const tc = tmpC.getContext('2d');
+      tc.drawImage(img, 0, 0);
+      const px = tc.getImageData(0, 0, img.width, img.height).data;
+      state.W = img.width; state.H = img.height;
+      state.raw = new Float32Array(state.W * state.H);
+      for (let i = 0; i < state.W * state.H; i++) {
+        state.raw[i] = (px[i*4]*0.299 + px[i*4+1]*0.587 + px[i*4+2]*0.114) / 255.0;
+      }
+      state.processed = state.raw.slice();
+      state.history = [];
+      initCanvas();
+      renderDisplay();
+      computeStats();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function loadASCFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.trim().split('\n').filter(l => !l.startsWith('#') && l.trim());
+    const rows = lines.map(l => l.trim().split(/[\s,\t]+/).map(Number).filter(v => !isNaN(v)));
+    const validRows = rows.filter(r => r.length > 1);
+    if (!validRows.length) { toast('Could not parse ASCII file'); return; }
+    state.H = validRows.length;
+    state.W = validRows[0].length;
+    state.raw = new Float32Array(state.W * state.H);
+    let mn = Infinity, mx = -Infinity;
+    validRows.forEach((row, y) => row.forEach((v, x) => {
+      const idx = y * state.W + x;
+      state.raw[idx] = v;
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }));
+    const range = mx - mn || 1;
+    for (let i = 0; i < state.raw.length; i++) state.raw[i] = (state.raw[i] - mn) / range;
+    state.processed = state.raw.slice();
+    state.history = [];
+    initCanvas();
+    renderDisplay();
+    computeStats();
+  };
+  reader.readAsText(file);
+}
+
+function initCanvas() {
+  // Render at NATIVE data resolution — 1 data pixel = 1 canvas pixel
+  // CSS zoom handles display scaling. This matches Gwyddion's approach.
+  canvas.width  = state.W;
+  canvas.height = state.H;
+  overlay.width  = state.W;
+  overlay.height = state.H;
+
+  // CSS: scale canvas to fit the wrap area while preserving pixel sharpness
+  const wrap = document.getElementById('canvas-wrap');
+  const maxW = wrap.clientWidth  - 80;
+  const maxH = wrap.clientHeight - 40;
+  const cssScale = Math.min(maxW / state.W, maxH / state.H, 1);
+  const cssW = Math.round(state.W * cssScale);
+  const cssH = Math.round(state.H * cssScale);
+
+  canvas.style.width  = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  canvas.style.imageRendering = 'pixelated';  // nearest-neighbor default
+
+  overlay.style.position = 'absolute';
+  overlay.style.width  = cssW + 'px';
+  overlay.style.height = cssH + 'px';
+  overlay.style.imageRendering = 'pixelated';
+
+  canvas.style.display  = 'block';
+  overlay.style.display = 'block';
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('colorbar-canvas').style.display = 'block';
+  positionOverlay();
+
+  // Compute data min/max in nm and initialise range sliders
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < state.processed.length; i++) {
+    if (state.processed[i] < mn) mn = state.processed[i];
+    if (state.processed[i] > mx) mx = state.processed[i];
+  }
+  state.dataMinNm = mn * state.zScale;
+  state.dataMaxNm = mx * state.zScale;
+  state.dispMin = 0.0;
+  state.dispMax = 1.0;
+  syncRangeSliders();
+}
+
+function positionOverlay() {
+  const cr = canvas.getBoundingClientRect();
+  const wr = document.getElementById('canvas-wrap').getBoundingClientRect();
+  overlay.style.left = (cr.left - wr.left) + 'px';
+  overlay.style.top = (cr.top - wr.top) + 'px';
+  overlay.style.width = canvas.width + 'px';
+  overlay.style.height = canvas.height + 'px';
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════
+// RENDER — Gwyddion-style: range clamping, pixel-exact
+// ═══════════════════════════════════════════════════════
+function renderDisplay() {
+  if (!state.processed) return;
+
+  const W = state.W, H = state.H;
+  const dmin = state.dispMin;   // normalized [0..1]
+  const dmax = state.dispMax;
+  const drange = dmax - dmin || 1;
+
+  // Build full-res ImageData at native data dimensions
+  const imgData = ctx.createImageData(W, H);
+
+  if (state.interp === 'nearest') {
+    // Pixel-exact: 1 data point → 1 canvas pixel (Gwyddion default)
+    for (let i = 0; i < W * H; i++) {
+      let t = (state.processed[i] - dmin) / drange;
+      t = Math.max(0, Math.min(1, t));
+      const rgb = cmapLookup(t, state.colormap);
+      const idx = i * 4;
+      imgData.data[idx]   = rgb[0];
+      imgData.data[idx+1] = rgb[1];
+      imgData.data[idx+2] = rgb[2];
+      imgData.data[idx+3] = 255;
+    }
+
+  } else if (state.interp === 'bilinear') {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        // Sample with bilinear interpolation from adjacent pixels
+        const x0 = Math.max(0, x-1), x1 = Math.min(W-1, x+1);
+        const y0 = Math.max(0, y-1), y1 = Math.min(H-1, y+1);
+        const v = (
+          state.processed[y0*W+x0] + 2*state.processed[y0*W+x] + state.processed[y0*W+x1] +
+          2*state.processed[y*W+x0] + 4*state.processed[y*W+x] + 2*state.processed[y*W+x1] +
+          state.processed[y1*W+x0] + 2*state.processed[y1*W+x] + state.processed[y1*W+x1]
+        ) / 16;
+        let t = (v - dmin) / drange;
+        t = Math.max(0, Math.min(1, t));
+        const rgb = cmapLookup(t, state.colormap);
+        const idx = (y*W+x)*4;
+        imgData.data[idx]   = rgb[0];
+        imgData.data[idx+1] = rgb[1];
+        imgData.data[idx+2] = rgb[2];
+        imgData.data[idx+3] = 255;
+      }
+    }
+
+  } else if (state.interp === 'bicubic') {
+    // Bicubic: use 4-tap cubic kernel per pixel
+    const cubic = (t) => {
+      const a = -0.5;
+      const at = Math.abs(t);
+      if (at < 1) return (a+2)*at*at*at - (a+3)*at*at + 1;
+      if (at < 2) return a*at*at*at - 5*a*at*at + 8*a*at - 4*a;
+      return 0;
+    };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let sum = 0, wsum = 0;
+        for (let dy = -1; dy <= 2; dy++) {
+          for (let dx = -1; dx <= 2; dx++) {
+            const px = clamp(x+dx, 0, W-1);
+            const py = clamp(y+dy, 0, H-1);
+            const w = cubic(dx) * cubic(dy);
+            sum += state.processed[py*W+px] * w;
+            wsum += w;
+          }
+        }
+        let t = (sum/wsum - dmin) / drange;
+        t = Math.max(0, Math.min(1, t));
+        const rgb = cmapLookup(t, state.colormap);
+        const idx = (y*W+x)*4;
+        imgData.data[idx]   = rgb[0];
+        imgData.data[idx+1] = rgb[1];
+        imgData.data[idx+2] = rgb[2];
+        imgData.data[idx+3] = 255;
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+
+  // CSS interpolation matches selected mode
+  canvas.style.imageRendering = state.interp === 'nearest' ? 'pixelated' : 'auto';
+
+  // Draw colorbar with actual nm values
+  const nmMin = state.dataMinNm + dmin * (state.dataMaxNm - state.dataMinNm);
+  const nmMax = state.dataMinNm + dmax * (state.dataMaxNm - state.dataMinNm);
+  drawColorbar(nmMin, nmMax);
+}
+
+function drawColorbar(nmMin, nmMax) {
+  const cb = colorbarCanvas;
+  const cc = cbCtx;
+  cb.width = 36;
+  cb.height = 200;
+  cc.clearRect(0, 0, cb.width, cb.height);
+  const barH = 170, barX = 0, barY = 10;
+  for (let y = 0; y < barH; y++) {
+    const t = 1 - y / barH;
+    const rgb = cmapLookup(t, state.colormap);
+    cc.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    cc.fillRect(barX, barY + y, 14, 1);
+  }
+  // Tick marks and labels
+  cc.fillStyle = 'rgba(232,230,224,0.85)';
+  cc.font = '9px DM Mono, monospace';
+  const ticks = [0, 0.25, 0.5, 0.75, 1.0];
+  ticks.forEach(t => {
+    const y = barY + Math.round((1-t) * barH);
+    cc.fillRect(15, y, 4, 1);
+    const nm = nmMin + t * (nmMax - nmMin);
+    cc.fillText(nm.toFixed(1), 21, y + 3);
+  });
+  // Unit label at bottom
+  cc.fillStyle = 'rgba(90,88,85,0.9)';
+  cc.fillText('nm', 4, barY + barH + 12);
+}
+
+// ─── Range controls ───
+function syncRangeSliders() {
+  const nmRange = state.dataMaxNm - state.dataMinNm || 1;
+  const minVal = Math.round(state.dispMin * 1000);
+  const maxVal = Math.round(state.dispMax * 1000);
+  document.getElementById('sl-zmin').value = minVal;
+  document.getElementById('sl-zmax').value = maxVal;
+  const nmMin = state.dataMinNm + state.dispMin * (state.dataMaxNm - state.dataMinNm);
+  const nmMax = state.dataMinNm + state.dispMax * (state.dataMaxNm - state.dataMinNm);
+  document.getElementById('cv-zmin').textContent = nmMin.toFixed(2);
+  document.getElementById('cv-zmax').textContent = nmMax.toFixed(2);
+  const badge = document.getElementById('range-mode-badge');
+  if (state.dispMin === 0 && state.dispMax === 1) badge.textContent = 'full';
+  else badge.textContent = 'custom';
+}
+
+function onRangeSlider() {
+  const minV = parseInt(document.getElementById('sl-zmin').value) / 1000;
+  const maxV = parseInt(document.getElementById('sl-zmax').value) / 1000;
+  state.dispMin = Math.min(minV, maxV - 0.001);
+  state.dispMax = Math.max(maxV, minV + 0.001);
+  syncRangeSliders();
+  renderDisplay();
+}
+
+function resetRange() {
+  state.dispMin = 0.0;
+  state.dispMax = 1.0;
+  syncRangeSliders();
+  renderDisplay();
+  toast('Range reset to full data range');
+}
+
+function autoRange() {
+  // Clip bottom/top 2% of values — like Gwyddion's "auto range"
+  if (!state.processed) return;
+  const sorted = Array.from(state.processed).sort((a,b) => a-b);
+  const n = sorted.length;
+  const lo = sorted[Math.floor(n * 0.02)];
+  const hi = sorted[Math.floor(n * 0.98)];
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < state.processed.length; i++) {
+    if (state.processed[i] < mn) mn = state.processed[i];
+    if (state.processed[i] > mx) mx = state.processed[i];
+  }
+  const fullRange = mx - mn || 1;
+  state.dispMin = (lo - mn) / fullRange;
+  state.dispMax = (hi - mn) / fullRange;
+  syncRangeSliders();
+  renderDisplay();
+  toast('Auto range: clipped 2% outliers');
+  logOp('Auto range applied (2% clip)', 'ok');
+}
+
+function setInterp(mode) {
+  state.interp = mode;
+  document.querySelectorAll('[id^=ib-]').forEach(b => b.classList.remove('active-op'));
+  document.getElementById('ib-' + mode).classList.add('active-op');
+  renderDisplay();
+  logOp(`Interpolation: ${mode}`, 'ok');
+}
+
+// Keep range sliders updated when data changes
+function updateRangeAfterOp() {
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < state.processed.length; i++) {
+    if (state.processed[i] < mn) mn = state.processed[i];
+    if (state.processed[i] > mx) mx = state.processed[i];
+  }
+  state.dataMinNm = mn * state.zScale;
+  state.dataMaxNm = mx * state.zScale;
+  // Keep relative dispMin/dispMax the same
+  syncRangeSliders();
+}
+function pushHistory() {
+  state.history.push(state.processed.slice());
+  if (state.history.length > 20) state.history.shift();
+}
+
+function levelMean() {
+  if (!state.processed) return;
+  pushHistory();
+  let sum = 0;
+  for (let i = 0; i < state.processed.length; i++) sum += state.processed[i];
+  const mean = sum / state.processed.length;
+  for (let i = 0; i < state.processed.length; i++) state.processed[i] -= mean;
+  normalize();
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  document.getElementById('mode-badge').textContent = 'mean';
+  logOp('Mean plane subtracted', 'ok');
+  toast('Mean plane subtracted');
+}
+
+function levelPoly(order) {
+  if (!state.processed) return;
+  pushHistory();
+  const W = state.W, H = state.H;
+  // Build least-squares fit for polynomial background
+  // order 1: z = a + b*x + c*y
+  // order 2: z = a + b*x + c*y + d*x² + e*xy + f*y²
+  const nterms = order === 1 ? 3 : 6;
+  // Normal equations via Gram matrix
+  const A = [], b_vec = [];
+  const samples = Math.min(W*H, 8000);
+  const step = Math.floor(W*H / samples);
+  const pts = [];
+  for (let i = 0; i < W*H; i += step) {
+    const x = (i % W) / W - 0.5;
+    const y = Math.floor(i / W) / H - 0.5;
+    const z = state.processed[i];
+    pts.push([x, y, z]);
+  }
+  // Build design matrix row
+  function row(x, y) {
+    if (order === 1) return [1, x, y];
+    return [1, x, y, x*x, x*y, y*y];
+  }
+  // AtA and Atb
+  const AtA = Array.from({length:nterms}, () => new Array(nterms).fill(0));
+  const Atb = new Array(nterms).fill(0);
+  pts.forEach(([x,y,z]) => {
+    const r = row(x,y);
+    for (let i = 0; i < nterms; i++) {
+      Atb[i] += r[i] * z;
+      for (let j = 0; j < nterms; j++) AtA[i][j] += r[i]*r[j];
+    }
+  });
+  const coef = solveLinear(AtA, Atb);
+  // Subtract fit
+  for (let i = 0; i < W*H; i++) {
+    const x = (i % W) / W - 0.5;
+    const y = Math.floor(i / W) / H - 0.5;
+    const r = row(x,y);
+    state.processed[i] -= r.reduce((s,v,k) => s + v*coef[k], 0);
+  }
+  normalize();
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  document.getElementById('mode-badge').textContent = `poly${order}`;
+  logOp(`Polynomial (order ${order}) background subtracted`, 'ok');
+  toast(`Poly ${order} background removed`);
+}
+
+function solveLinear(A, b) {
+  // Gaussian elimination
+  const n = b.length;
+  const M = A.map((r,i) => [...r, b[i]]);
+  for (let col = 0; col < n; col++) {
+    let maxRow = col;
+    for (let row = col+1; row < n; row++) {
+      if (Math.abs(M[row][col]) > Math.abs(M[maxRow][col])) maxRow = row;
+    }
+    [M[col], M[maxRow]] = [M[maxRow], M[col]];
+    const pivot = M[col][col];
+    if (Math.abs(pivot) < 1e-12) continue;
+    for (let row = 0; row < n; row++) {
+      if (row === col) continue;
+      const factor = M[row][col] / pivot;
+      for (let k = col; k <= n; k++) M[row][k] -= factor * M[col][k];
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
+}
+
+function startThreePoint() {
+  if (!state.processed) { toast('Load image first'); return; }
+  state.threePointMode = true;
+  state.threePoints = [];   // stores {nx, ny} normalized data coords [0..1]
+  document.getElementById('btn-3pt').style.display = 'none';
+  document.getElementById('btn-3pt-controls').style.display = 'flex';
+  // Hide handles
+  [0,1,2].forEach(i => { document.getElementById('tp-'+i).style.display = 'none'; });
+  // Clicking the overlay places points
+  overlay.style.cursor = 'crosshair';
+  toast('Click 3 points on the image to define the plane');
+  logOp('Three-point mode: click to place points', 'ok');
+}
+
+// Called when overlay is clicked in threePointMode — places next point
+function tpPlacePoint(ox, oy) {
+  const idx = state.threePoints.length;
+  if (idx >= 3) return;
+  // ox,oy are in overlay pixel space — store as normalized [0..1]
+  const nx = ox / overlay.width;
+  const ny = oy / overlay.height;
+  state.threePoints.push({nx, ny});
+  tpPositionHandle(idx, ox, oy);
+  document.getElementById('tp-'+idx).style.display = 'block';
+  if (state.threePoints.length === 3) {
+    tpPreview();
+    overlay.style.cursor = 'default';
+    toast('Drag handles to adjust · A to apply · Esc to cancel');
+  } else {
+    toast(`Point ${state.threePoints.length}/3 placed`);
+  }
+}
+
+// Position a handle div in CSS pixels relative to canvas-wrap
+function tpPositionHandle(idx, ox, oy) {
+  const h = document.getElementById('tp-'+idx);
+  const cssW = parseFloat(overlay.style.width)  || overlay.width;
+  const cssH = parseFloat(overlay.style.height) || overlay.height;
+  // ox,oy are overlay pixels — convert to CSS display pixels
+  const cx = (ox / overlay.width)  * cssW;
+  const cy = (oy / overlay.height) * cssH;
+  // Position relative to canvas-wrap; overlay is offset within it
+  const wrapRect = document.getElementById('canvas-wrap').getBoundingClientRect();
+  const overlayRect = overlay.getBoundingClientRect();
+  const offX = overlayRect.left - wrapRect.left;
+  const offY = overlayRect.top  - wrapRect.top;
+  h.style.left = (offX + cx) + 'px';
+  h.style.top  = (offY + cy) + 'px';
+}
+
+// Reposition all visible handles (e.g. after zoom)
+function tpRepositionAll() {
+  state.threePoints.forEach((pt, i) => {
+    tpPositionHandle(i, pt.nx * overlay.width, pt.ny * overlay.height);
+  });
+}
+
+// Recompute preview image based on current state.threePoints
+function tpPreview() {
+  if (state.threePoints.length < 3) return;
+  const W = state.W, H = state.H;
+  // Convert normalized coords to data-space
+  const p = state.threePoints.map(({nx, ny}) => {
+    const x = Math.max(0, Math.min(W-1, Math.round(nx * W)));
+    const y = Math.max(0, Math.min(H-1, Math.round(ny * H)));
+    return { xn: nx - 0.5, yn: ny - 0.5, z: state.processed[y*W+x] };
+  });
+  const dx1 = p[1].xn-p[0].xn, dy1 = p[1].yn-p[0].yn, dz1 = p[1].z-p[0].z;
+  const dx2 = p[2].xn-p[0].xn, dy2 = p[2].yn-p[0].yn, dz2 = p[2].z-p[0].z;
+  const nx = dy1*dz2 - dz1*dy2;
+  const ny = dz1*dx2 - dx1*dz2;
+  const nz = dx1*dy2 - dy1*dx2;
+  if (Math.abs(nz) < 1e-12) return;
+  const a = -nx/nz, b = -ny/nz;
+  const c = p[0].z - a*p[0].xn - b*p[0].yn;
+  // Build preview float array
+  const preview = new Float32Array(W*H);
+  for (let i = 0; i < W*H; i++) {
+    const xn = (i%W)/W - 0.5, yn = Math.floor(i/W)/H - 0.5;
+    preview[i] = state.processed[i] - (a*xn + b*yn + c);
+  }
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < preview.length; i++) { if(preview[i]<mn) mn=preview[i]; if(preview[i]>mx) mx=preview[i]; }
+  const rng = mx-mn || 1;
+  const imgData = ctx.createImageData(W,H);
+  const dmin = state.dispMin, dmax = state.dispMax, drange = dmax-dmin||1;
+  for (let i = 0; i < W*H; i++) {
+    let t = (preview[i]-mn)/rng;
+    t = Math.max(0,Math.min(1,(t-dmin)/drange));
+    const rgb = cmapLookup(t, state.colormap);
+    imgData.data[i*4]   = rgb[0];
+    imgData.data[i*4+1] = rgb[1];
+    imgData.data[i*4+2] = rgb[2];
+    imgData.data[i*4+3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  // Draw triangle on overlay
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  const pts = state.threePoints;
+  octx.strokeStyle = 'rgba(212,164,76,0.5)';
+  octx.lineWidth = 1; octx.setLineDash([3,3]);
+  octx.beginPath();
+  octx.moveTo(pts[0].nx*overlay.width, pts[0].ny*overlay.height);
+  octx.lineTo(pts[1].nx*overlay.width, pts[1].ny*overlay.height);
+  octx.lineTo(pts[2].nx*overlay.width, pts[2].ny*overlay.height);
+  octx.closePath(); octx.stroke(); octx.setLineDash([]);
+}
+
+function applyThreePoint() {
+  if (state.threePoints.length < 3) return;
+  pushHistory();
+  const W = state.W, H = state.H;
+  const p = state.threePoints.map(({nx, ny}) => {
+    const x = Math.max(0, Math.min(W-1, Math.round(nx * W)));
+    const y = Math.max(0, Math.min(H-1, Math.round(ny * H)));
+    return { xn: nx - 0.5, yn: ny - 0.5, z: state.processed[y*W+x] };
+  });
+  const dx1 = p[1].xn-p[0].xn, dy1 = p[1].yn-p[0].yn, dz1 = p[1].z-p[0].z;
+  const dx2 = p[2].xn-p[0].xn, dy2 = p[2].yn-p[0].yn, dz2 = p[2].z-p[0].z;
+  const nx = dy1*dz2 - dz1*dy2;
+  const ny = dz1*dx2 - dx1*dz2;
+  const nz = dx1*dy2 - dy1*dx2;
+  if (Math.abs(nz) < 1e-12) { toast('Points are collinear — move them apart'); return; }
+  const a = -nx/nz, b = -ny/nz;
+  const c = p[0].z - a*p[0].xn - b*p[0].yn;
+  for (let i = 0; i < W*H; i++) {
+    const xn = (i%W)/W - 0.5, yn = Math.floor(i/W)/H - 0.5;
+    state.processed[i] -= a*xn + b*yn + c;
+  }
+  normalize();
+  cancelThreePoint();
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  document.getElementById('mode-badge').textContent = '3-point';
+  logOp('Three-point plane level applied', 'ok');
+  toast('Three-point leveling applied');
+}
+
+function cancelThreePoint() {
+  state.threePointMode = false;
+  state.threePoints = [];
+  [0,1,2].forEach(i => { document.getElementById('tp-'+i).style.display = 'none'; });
+  document.getElementById('btn-3pt').style.display = '';
+  document.getElementById('btn-3pt-controls').style.display = 'none';
+  overlay.style.cursor = 'crosshair';
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  renderDisplay();
+}
+
+// Set up drag behaviour on each handle using native DOM events
+function initTpHandles() {
+  [0,1,2].forEach(idx => {
+    const h = document.getElementById('tp-'+idx);
+    let dragging = false;
+    h.addEventListener('mousedown', e => {
+      e.stopPropagation(); e.preventDefault();
+      dragging = true;
+      h.style.cursor = 'grabbing';
+      const onMove = mv => {
+        if (!dragging) return;
+        // Convert page coords to overlay-pixel coords
+        const wrapRect = document.getElementById('canvas-wrap').getBoundingClientRect();
+        const overlayRect = overlay.getBoundingClientRect();
+        const cssW = overlayRect.width, cssH = overlayRect.height;
+        const cx = mv.clientX - overlayRect.left;
+        const cy = mv.clientY - overlayRect.top;
+        const nx = Math.max(0, Math.min(1, cx / cssW));
+        const ny = Math.max(0, Math.min(1, cy / cssH));
+        state.threePoints[idx] = {nx, ny};
+        // Move handle div
+        h.style.left = (overlayRect.left - wrapRect.left + cx) + 'px';
+        h.style.top  = (overlayRect.top  - wrapRect.top  + cy) + 'px';
+        if (state.threePoints.length === 3) tpPreview();
+      };
+      const onUp = () => {
+        dragging = false;
+        h.style.cursor = 'grab';
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      };
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+  });
+}
+
+
+
+function levelRowMedian() {
+  if (!state.processed) return;
+  pushHistory();
+  const W = state.W, H = state.H;
+  const result = state.processed.slice();
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) row.push(state.processed[y*W+x]);
+    row.sort((a,b) => a-b);
+    const med = row[Math.floor(row.length/2)];
+    for (let x = 0; x < W; x++) result[y*W+x] = state.processed[y*W+x] - med;
+  }
+  state.processed = result;
+  normalize();
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  document.getElementById('mode-badge').textContent = 'row-med';
+  logOp('Row median subtracted', 'ok');
+  toast('Row median subtraction done');
+}
+
+// ═══════════════════════════════════════════════════════
+// CORRECTIONS
+// ═══════════════════════════════════════════════════════
+function correctHorizontalScars() {
+  if (!state.processed) return;
+  pushHistory();
+  const W = state.W, H = state.H;
+  const result = state.processed.slice();
+  let fixed = 0;
+
+  // Compute per-row medians first
+  const rowMeds = new Float32Array(H);
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) row.push(state.processed[y*W+x]);
+    rowMeds[y] = median(row);
+  }
+
+  // Compute row-to-row differences
+  const diffs = new Float32Array(H);
+  for (let y = 1; y < H; y++) diffs[y] = Math.abs(rowMeds[y] - rowMeds[y-1]);
+
+  // Threshold: median of all diffs × adaptive multiplier
+  // Normal step edges cause small consistent jumps; scars cause sudden large jumps
+  const sortedDiffs = Array.from(diffs.slice(1)).sort((a,b) => a-b);
+  const medDiff = sortedDiffs[Math.floor(sortedDiffs.length * 0.5)];
+  const madDiff = sortedDiffs[Math.floor(sortedDiffs.length * 0.75)]; // 75th percentile
+  // Scar threshold: anything > 5× the typical row-to-row variation
+  const threshold = Math.max(madDiff * 5, medDiff * 8, 0.005);
+
+  for (let y = 1; y < H-1; y++) {
+    // A scar: row y jumps sharply up from y-1 AND jumps sharply back at y+1
+    const jumpIn  = rowMeds[y]   - rowMeds[y-1];
+    const jumpOut = rowMeds[y+1] - rowMeds[y];
+    // Scars have opposite-sign jumps (spike up then down, or down then up)
+    if (Math.abs(jumpIn) > threshold && Math.sign(jumpIn) !== Math.sign(jumpOut)) {
+      // Correct: subtract the row's median offset from its neighbors
+      const offset = rowMeds[y] - (rowMeds[y-1] + rowMeds[y+1]) / 2;
+      for (let x = 0; x < W; x++) {
+        result[y*W+x] = state.processed[y*W+x] - offset;
+      }
+      fixed++;
+    }
+  }
+
+  // Second pass: catch any remaining outlier rows using global MAD
+  const allMeds = Array.from(rowMeds).sort((a,b)=>a-b);
+  const globalMed = allMeds[Math.floor(H/2)];
+  const absDevs = rowMeds.map(m => Math.abs(m - globalMed));
+  const mad = Array.from(absDevs).sort((a,b)=>a-b)[Math.floor(H/2)];
+  const globalThresh = mad * 7;
+  for (let y = 1; y < H-1; y++) {
+    if (absDevs[y] > globalThresh && absDevs[y] > absDevs[y-1] && absDevs[y] > absDevs[y+1]) {
+      const offset = rowMeds[y] - globalMed;
+      for (let x = 0; x < W; x++) result[y*W+x] = state.processed[y*W+x] - offset;
+      if (!fixed) fixed++; // count once if second pass catches something
+    }
+  }
+
+  state.processed = result;
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  logOp(`Scar correction: ${fixed} row${fixed!==1?'s':''} corrected (threshold: ${threshold.toFixed(4)})`, 'ok');
+  toast(fixed > 0 ? `Fixed ${fixed} scan line${fixed!==1?'s':''}` : 'No scars detected — try row median subtract first');
+}
+
+function medianFilter() {
+  if (!state.processed) return;
+  pushHistory();
+  const W = state.W, H = state.H;
+  const result = state.processed.slice();
+  for (let y = 1; y < H-1; y++) {
+    for (let x = 1; x < W-1; x++) {
+      const neighborhood = [
+        state.processed[(y-1)*W+(x-1)], state.processed[(y-1)*W+x], state.processed[(y-1)*W+(x+1)],
+        state.processed[y*W+(x-1)],     state.processed[y*W+x],     state.processed[y*W+(x+1)],
+        state.processed[(y+1)*W+(x-1)], state.processed[(y+1)*W+x], state.processed[(y+1)*W+(x+1)],
+      ];
+      neighborhood.sort((a,b) => a-b);
+      result[y*W+x] = neighborhood[4]; // median of 9
+    }
+  }
+  state.processed = result;
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  logOp('3×3 median filter applied', 'ok');
+  toast('Median filter applied');
+}
+
+function invertData() {
+  if (!state.processed) return;
+  pushHistory();
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < state.processed.length; i++) {
+    if (state.processed[i] < mn) mn = state.processed[i];
+    if (state.processed[i] > mx) mx = state.processed[i];
+  }
+  for (let i = 0; i < state.processed.length; i++) {
+    state.processed[i] = mn + mx - state.processed[i];
+  }
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  logOp('Z data inverted', 'ok');
+  toast('Z inverted');
+}
+
+function undoLast() {
+  if (!state.history.length) { toast('Nothing to undo'); return; }
+  state.processed = state.history.pop();
+  renderDisplay(); computeStats(); updateRangeAfterOp();
+  logOp('Undo', 'ok');
+  toast('Undone');
+}
+
+function normalize() {
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < state.processed.length; i++) {
+    if (state.processed[i] < mn) mn = state.processed[i];
+    if (state.processed[i] > mx) mx = state.processed[i];
+  }
+  const range = mx - mn || 1;
+  for (let i = 0; i < state.processed.length; i++) {
+    state.processed[i] = (state.processed[i] - mn) / range;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// STATISTICS
+// ═══════════════════════════════════════════════════════
+function median(arr) {
+  const s = arr.slice().sort((a,b) => a-b);
+  return s[Math.floor(s.length/2)];
+}
+
+function computeStats(region) {
+  if (!state.processed) return;
+  const W = state.W, H = state.H;
+  const zs = state.zScale;
+  let vals;
+  if (region) {
+    vals = [];
+    const {x0,y0,x1,y1} = region;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        vals.push(state.processed[y*W+x]);
+      }
+    }
+  } else {
+    vals = Array.from(state.processed);
+  }
+
+  const n = vals.length;
+  const mean = vals.reduce((a,b) => a+b, 0) / n;
+  const variance = vals.reduce((a,b) => a + (b-mean)**2, 0) / n;
+  const rq = Math.sqrt(variance) * zs;
+  const ra = vals.reduce((a,b) => a + Math.abs(b-mean), 0) / n * zs;
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const m3 = vals.reduce((a,b) => a + (b-mean)**3, 0) / n;
+  const m4 = vals.reduce((a,b) => a + (b-mean)**4, 0) / n;
+  const rsk = m3 / Math.pow(variance, 1.5);
+  const rku = m4 / variance**2;
+
+  if (!region) {
+    document.getElementById('s-rq').textContent = rq.toFixed(3);
+    document.getElementById('s-ra').textContent = ra.toFixed(3);
+    document.getElementById('s-rsk').textContent = rsk.toFixed(3);
+    document.getElementById('s-rku').textContent = rku.toFixed(2);
+    document.getElementById('s-zrange').textContent = ((mx-mn)*zs).toFixed(2);
+    document.getElementById('s-zmean').textContent = (mean*zs).toFixed(3);
+
+    // Estimate step height from histogram peaks
+    const stepEst = estimateStepHeight(vals, zs);
+    document.getElementById('s-step').textContent = stepEst ? stepEst.toFixed(2) : '—';
+    // Terrace width estimate
+    const tw = estimateTerraceWidth(zs);
+    document.getElementById('s-terrace').textContent = tw ? tw.toFixed(0) : '—';
+
+    drawHistogram(vals, zs);
+    drawBearingCurve(vals);
+  } else {
+    document.getElementById('s-sel-rq').textContent = `Rq = ${rq.toFixed(3)} nm  Ra = ${ra.toFixed(3)} nm`;
+  }
+}
+
+function estimateStepHeight(vals, zs) {
+  // Build histogram and find dominant peak spacing
+  const bins = 64;
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const range = mx - mn || 1;
+  const hist = new Array(bins).fill(0);
+  vals.forEach(v => { const b = Math.min(bins-1, Math.floor((v-mn)/range*bins)); hist[b]++; });
+  // Find peaks
+  const peaks = [];
+  for (let i = 1; i < bins-1; i++) {
+    if (hist[i] > hist[i-1] && hist[i] > hist[i+1] && hist[i] > hist.reduce((a,b)=>a+b,0)/bins*0.5) {
+      peaks.push(i / bins * range + mn);
+    }
+  }
+  if (peaks.length >= 2) return (peaks[peaks.length-1] - peaks[0]) / (peaks.length-1) * zs;
+  return null;
+}
+
+function estimateTerraceWidth(zs) {
+  if (!state.processed || state.W < 4) return null;
+  const W = state.W, H = state.H;
+  // Count step edge crossings along a middle row
+  const midY = Math.floor(H/2);
+  let crossings = 0;
+  const gradThresh = 0.04;
+  for (let x = 1; x < W; x++) {
+    const grad = Math.abs(state.processed[midY*W+x] - state.processed[midY*W+x-1]);
+    if (grad > gradThresh) crossings++;
+  }
+  if (crossings < 2) return null;
+  const avgSpacing = W / crossings;
+  return avgSpacing / W * state.scanX * 1000; // nm
+}
+
+function drawHistogram(vals, zs) {
+  const c = document.getElementById('hist-canvas');
+  const hctx = c.getContext('2d');
+  c.width = c.offsetWidth || 268;
+  c.height = 80;
+  hctx.clearRect(0, 0, c.width, c.height);
+  const bins = 60;
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const range = mx - mn || 1;
+  const hist = new Array(bins).fill(0);
+  vals.forEach(v => { const b = Math.min(bins-1, Math.floor((v-mn)/range*bins)); hist[b]++; });
+  const maxH = Math.max(...hist);
+  const barW = c.width / bins;
+  hist.forEach((h, i) => {
+    const t = i / bins;
+    const rgb = cmapLookup(t, state.colormap);
+    hctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.9)`;
+    const bh = (h / maxH) * (c.height - 4);
+    hctx.fillRect(i * barW, c.height - bh, barW - 0.5, bh);
+  });
+  // X-axis labels
+  hctx.fillStyle = 'rgba(154,150,144,0.7)';
+  hctx.font = '8px DM Mono, monospace';
+  hctx.fillText((mn*zs).toFixed(1), 2, c.height - 1);
+  hctx.fillText((mx*zs).toFixed(1)+'nm', c.width - 38, c.height - 1);
+
+  document.getElementById('hist-info').innerHTML =
+    `min: ${(mn*zs).toFixed(2)} nm &nbsp;|&nbsp; max: ${(mx*zs).toFixed(2)} nm<br>` +
+    `bins: ${bins} &nbsp;|&nbsp; samples: ${vals.length.toLocaleString()}`;
+}
+
+function drawBearingCurve(vals) {
+  const c = document.getElementById('bearing-canvas');
+  if (!c) return;
+  const bctx = c.getContext('2d');
+  c.width = c.offsetWidth || 268;
+  c.height = 60;
+  bctx.clearRect(0, 0, c.width, c.height);
+  const sorted = vals.slice().sort((a,b) => b-a);
+  const n = sorted.length;
+  bctx.strokeStyle = '#5b8dee';
+  bctx.lineWidth = 1.5;
+  bctx.beginPath();
+  sorted.forEach((v, i) => {
+    const x = i/n * c.width;
+    const mn = sorted[n-1], mx = sorted[0];
+    const y = (1 - (v-mn)/(mx-mn||1)) * c.height;
+    i === 0 ? bctx.moveTo(x,y) : bctx.lineTo(x,y);
+  });
+  bctx.stroke();
+  bctx.fillStyle = 'rgba(154,150,144,0.5)';
+  bctx.font = '8px DM Mono';
+  bctx.fillText('bearing ratio curve', 4, 10);
+}
+
+// ═══════════════════════════════════════════════════════
+// STEP EDGE DETECTION
+// ═══════════════════════════════════════════════════════
+function detectStepEdges() {
+  if (!state.processed) return;
+  const W = state.W, H = state.H;
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  const scaleX = overlay.width / W;
+  const scaleY = overlay.height / H;
+
+  // Sobel gradient magnitude
+  let maxG = 0;
+  const grad = new Float32Array(W * H);
+  for (let y = 1; y < H-1; y++) {
+    for (let x = 1; x < W-1; x++) {
+      const gx =
+        -state.processed[(y-1)*W+(x-1)] + state.processed[(y-1)*W+(x+1)]
+        -2*state.processed[y*W+(x-1)] + 2*state.processed[y*W+(x+1)]
+        -state.processed[(y+1)*W+(x-1)] + state.processed[(y+1)*W+(x+1)];
+      const gy =
+        -state.processed[(y-1)*W+(x-1)] - 2*state.processed[(y-1)*W+x] - state.processed[(y-1)*W+(x+1)]
+        + state.processed[(y+1)*W+(x-1)] + 2*state.processed[(y+1)*W+x] + state.processed[(y+1)*W+(x+1)];
+      const g = Math.sqrt(gx*gx + gy*gy);
+      grad[y*W+x] = g;
+      if (g > maxG) maxG = g;
+    }
+  }
+  const threshold = maxG * 0.22;
+  const edgeData = octx.createImageData(overlay.width, overlay.height);
+  for (let cy = 0; cy < overlay.height; cy++) {
+    for (let cx = 0; cx < overlay.width; cx++) {
+      const sx = Math.round(cx / overlay.width * W);
+      const sy = Math.round(cy / overlay.height * H);
+      const g = grad[sy*W+sx];
+      if (g > threshold) {
+        const intensity = Math.min(255, (g/maxG)*255*2);
+        const idx = (cy*overlay.width+cx)*4;
+        edgeData.data[idx]   = 255;
+        edgeData.data[idx+1] = Math.round(intensity*0.4);
+        edgeData.data[idx+2] = Math.round(intensity*0.2);
+        edgeData.data[idx+3] = Math.min(220, intensity*1.5);
+      }
+    }
+  }
+  octx.putImageData(edgeData, 0, 0);
+  state.stepEdgesVisible = true;
+  logOp('Step edges detected (Sobel gradient)', 'ok');
+  toast('Step edges overlaid in red');
+}
+
+function clearOverlay() {
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  state.stepEdgesVisible = false;
+  state.lineStart = null;
+  state.areaStart = null;
+  state.areaEnd = null;
+  document.getElementById('profile-panel').classList.remove('show');
+  // handles hidden in cancelThreePoint
+  logOp('Overlay cleared', 'ok');
+}
+
+// ═══════════════════════════════════════════════════════
+// TOOLS & CANVAS INTERACTION
+// ═══════════════════════════════════════════════════════
+function setTool(t) {
+  state.tool = t;
+  document.querySelectorAll('.tool-btn[id^=tb-]').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('tb-' + t);
+  if (btn) btn.classList.add('active');
+  const cursors = { pan:'grab', line:'crosshair', step:'crosshair', area:'crosshair', threepoint:'crosshair' };
+  overlay.style.cursor = cursors[t] || 'default';
+}
+
+// ═══════════════════════════════════════════════════════
+// CANVAS EVENT HANDLERS
+// ═══════════════════════════════════════════════════════
+
+function canvasCoords(e) {
+  const rect = overlay.getBoundingClientRect();
+  return { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+}
+
+function cssToData(dx, dy) {
+  const cw = parseFloat(overlay.style.width)  || overlay.width;
+  const ch = parseFloat(overlay.style.height) || overlay.height;
+  return {
+    sx: Math.max(0, Math.min(state.W-1, Math.round(dx/cw*state.W))),
+    sy: Math.max(0, Math.min(state.H-1, Math.round(dy/ch*state.H))),
+  };
+}
+
+function cssToOverlay(dx, dy) {
+  const cw = parseFloat(overlay.style.width)  || overlay.width;
+  const ch = parseFloat(overlay.style.height) || overlay.height;
+  return { ox: dx/cw*overlay.width, oy: dy/ch*overlay.height };
+}
+
+function onCanvasMove(e) {
+  if (!state.processed) return;
+  const {dx,dy} = canvasCoords(e);
+  const {sx,sy} = cssToData(dx,dy);
+  if (sx >= 0 && sx < state.W && sy >= 0 && sy < state.H) {
+    const zNm = (state.processed[sy*state.W+sx] * state.zScale).toFixed(2);
+    document.getElementById('ci-pos').textContent = `x: ${sx}  y: ${sy}`;
+    document.getElementById('ci-z').textContent = `z: ${zNm} nm`;
+  }
+  const {ox,oy} = cssToOverlay(dx,dy);
+
+  // Three-point mode: no drag handling here — handles are HTML divs
+  if (state.threePointMode) return;
+
+  if (state.tool === 'line' && state.lineStart) {
+    octx.clearRect(0,0,overlay.width,overlay.height);
+    octx.strokeStyle = '#5b8dee'; octx.lineWidth = 1.5;
+    octx.setLineDash([4,3]);
+    octx.beginPath();
+    octx.moveTo(state.lineStart.x, state.lineStart.y);
+    octx.lineTo(ox, oy);
+    octx.stroke();
+    octx.setLineDash([]);
+  }
+  if (state.tool === 'area' && state.areaStart && state.isDragging) {
+    octx.clearRect(0,0,overlay.width,overlay.height);
+    octx.strokeStyle = '#4caf7d'; octx.lineWidth = 1;
+    octx.setLineDash([4,3]);
+    octx.strokeRect(state.areaStart.x, state.areaStart.y, ox-state.areaStart.x, oy-state.areaStart.y);
+    octx.setLineDash([]);
+  }
+}
+
+function onCanvasDown(e) {
+  if (!state.processed) return;
+  const {dx,dy} = canvasCoords(e);
+  const {ox,oy} = cssToOverlay(dx,dy);
+
+  if (state.threePointMode) {
+    // Place point at click location — drag handled by HTML handle divs
+    tpPlacePoint(ox, oy);
+    return;
+  }
+
+  if (state.tool === 'area') {
+    state.areaStart = {x:ox, y:oy};
+    state.isDragging = true;
+  }
+}
+
+function onCanvasUp(e) {
+  if (!state.processed) return;
+  const {dx,dy} = canvasCoords(e);
+  const {ox,oy} = cssToOverlay(dx,dy);
+
+  if (state.threePointMode) return; // drag handled by HTML handles
+
+  if (state.tool === 'area' && state.areaStart) {
+    state.isDragging = false;
+    computeAreaStats(state.areaStart, {x:ox, y:oy});
+    switchRTab('stats');
+    state.areaStart = null;
+  }
+}
+
+// onclick only for line tool — three-point fully handled in mousedown/up
+function onCanvasClick(e) {
+  if (!state.processed || state.threePointMode) return;
+  const {dx,dy} = canvasCoords(e);
+  const {ox,oy} = cssToOverlay(dx,dy);
+  if (state.tool === 'line') {
+    if (!state.lineStart) {
+      state.lineStart = {x:ox, y:oy};
+    } else {
+      drawLineProfile(state.lineStart, {x:ox, y:oy});
+      state.lineStart = null;
+    }
+  }
+}
+
+function onCanvasLeave(e) {}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (state.threePointMode) {
+    if ((e.key === 'a' || e.key === 'A' || e.key === 'Enter') && state.threePoints.length === 3) {
+      applyThreePoint();
+    }
+    if (e.key === 'Escape') {
+      cancelThreePoint();
+      toast('Three-point leveling cancelled');
+    }
+  }
+});
+
+function computeAreaStats(p1, p2) {
+  const x0 = Math.round(Math.min(p1.x,p2.x) / overlay.width  * state.W);
+  const y0 = Math.round(Math.min(p1.y,p2.y) / overlay.height * state.H);
+  const x1 = Math.round(Math.max(p1.x,p2.x) / overlay.width  * state.W);
+  const y1 = Math.round(Math.max(p1.y,p2.y) / overlay.height * state.H);
+  computeStats({x0, y0, x1:Math.min(x1,state.W), y1:Math.min(y1,state.H)});
+}
+
+// ═══════════════════════════════════════════════════════
+// LINE PROFILE
+// ═══════════════════════════════════════════════════════
+function drawLineProfile(p1, p2) {
+  const n = 300;
+  const W = state.W, H = state.H;
+  const zs = state.zScale;
+  const profile = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i/n;
+    const px = Math.round((p1.x + (p2.x-p1.x)*t) / overlay.width  * W);
+    const py = Math.round((p1.y + (p2.y-p1.y)*t) / overlay.height * H);
+    if (px>=0&&px<W&&py>=0&&py<H) profile.push(state.processed[py*W+px]*zs);
+  }
+
+  // Draw line on overlay (overlay is at data resolution)
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  if (state.stepEdgesVisible) detectStepEdges();
+  octx.strokeStyle = '#5b8dee';
+  octx.lineWidth = 1.5;
+  octx.beginPath();
+  octx.moveTo(p1.x,p1.y); octx.lineTo(p2.x,p2.y);
+  octx.stroke();
+  [[p1.x,p1.y],[p2.x,p2.y]].forEach(([x,y]) => {
+    octx.fillStyle = '#5b8dee';
+    octx.beginPath(); octx.arc(x,y,2,0,Math.PI*2); octx.fill();
+  });
+
+  // Profile plot
+  const pc = document.getElementById('profile-canvas');
+  const pctx = pc.getContext('2d');
+  pc.width = pc.offsetWidth || 348;
+  pc.height = 70;
+  pctx.clearRect(0,0,pc.width,pc.height);
+
+  const mn = Math.min(...profile), mx = Math.max(...profile);
+  const range = mx-mn || 1;
+  const distNm = Math.sqrt(
+    ((p2.x-p1.x)/overlay.width  * state.scanX)**2 +
+    ((p2.y-p1.y)/overlay.height * state.scanY)**2
+  ) * 1000;
+
+  pctx.fillStyle = 'rgba(91,141,238,0.1)';
+  pctx.beginPath();
+  profile.forEach((v,i) => {
+    const x = i/profile.length*pc.width;
+    const y = pc.height - (v-mn)/range*(pc.height-8)-4;
+    i===0 ? pctx.moveTo(x,y) : pctx.lineTo(x,y);
+  });
+  pctx.lineTo(pc.width,pc.height); pctx.lineTo(0,pc.height); pctx.closePath();
+  pctx.fill();
+
+  pctx.strokeStyle = '#5b8dee';
+  pctx.lineWidth = 1.5;
+  pctx.beginPath();
+  profile.forEach((v,i) => {
+    const x = i/profile.length*pc.width;
+    const y = pc.height - (v-mn)/range*(pc.height-8)-4;
+    i===0 ? pctx.moveTo(x,y) : pctx.lineTo(x,y);
+  });
+  pctx.stroke();
+
+  document.getElementById('profile-title').textContent = `line profile  ·  ${distNm.toFixed(0)} nm`;
+  document.getElementById('profile-stats').textContent = `Δz: ${(mx-mn).toFixed(2)} nm`;
+  document.getElementById('profile-panel').classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════════
+// ZOOM
+// ═══════════════════════════════════════════════════════
+function zoomIn()  { state.zoom = Math.min(8, state.zoom * 1.4); applyZoom(); }
+function zoomOut() { state.zoom = Math.max(0.2, state.zoom / 1.4); applyZoom(); }
+function resetZoom() { state.zoom = 1; applyZoom(); }
+function applyZoom() {
+  // Base CSS size × zoom factor
+  const wrap = document.getElementById('canvas-wrap');
+  const maxW = wrap.clientWidth - 80;
+  const maxH = wrap.clientHeight - 40;
+  const baseScale = Math.min(maxW / state.W, maxH / state.H, 1);
+  const cssW = Math.round(state.W * baseScale * state.zoom);
+  const cssH = Math.round(state.H * baseScale * state.zoom);
+  canvas.style.width   = cssW + 'px';
+  canvas.style.height  = cssH + 'px';
+  overlay.style.width  = cssW + 'px';
+  overlay.style.height = cssH + 'px';
+  // Keep pixel-exact at all zoom levels
+  canvas.style.imageRendering = state.interp === 'nearest' ? 'pixelated' : 'auto';
+  document.getElementById('ci-zoom').textContent = Math.round(state.zoom * 100) + '%';
+  positionOverlay();
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════
+function exportFigure() {
+  if (!state.processed) { toast('Load an image first'); return; }
+
+  const r    = exportOpts.res;
+  const dW   = state.W;
+  const dH   = state.H;
+  const pad  = Math.round(20 * r);
+  const fontSize = Math.round(10 * r);
+
+  // Measure the widest colorbar label so we can size it correctly
+  const nmMin = state.dataMinNm + state.dispMin * (state.dataMaxNm - state.dataMinNm);
+  const nmMax = state.dataMinNm + state.dispMax * (state.dataMaxNm - state.dataMinNm);
+  // Colorbar: bar strip + tick gap + text area + right pad
+  const cbBarW   = Math.round(14 * r);
+  const cbTickW  = Math.round(4  * r);
+  const cbTextW  = Math.round(36 * r);  // enough for "-10.0"
+  const cbTotalW = exportOpts.colorbar ? (cbBarW + cbTickW + cbTextW + pad) : 0;
+
+  // Footer text — measure on a temp canvas to get exact pixel width
+  const rq = document.getElementById('s-rq').textContent;
+  const ra = document.getElementById('s-ra').textContent;
+  const footLine1 = `ClearAFM · Mundy Lab, Harvard University`;
+  const footLine2 = `Rq: ${rq} nm  Ra: ${ra} nm  |  ${state.scanX}×${state.scanY} μm  z: ${state.zScale} nm  |  ${state.colormap}`;
+  const footH = exportOpts.footer ? Math.round(42 * r) : 0;
+
+  // Canvas size — measure footer width on temp canvas
+  const measC = document.createElement('canvas');
+  const measCtx = measC.getContext('2d');
+  measCtx.font = `${fontSize}px DM Mono, monospace`;
+  const footerW = Math.max(
+    measCtx.measureText(footLine1).width,
+    measCtx.measureText(footLine2).width
+  );
+  const imageAreaW = dW * r;
+  const totalW = pad + Math.max(imageAreaW, footerW) + cbTotalW + pad;
+  const totalH = pad + dH * r + footH + pad;
+
+  const ec = document.createElement('canvas');
+  ec.width  = totalW;
+  ec.height = totalH;
+  const ectx = ec.getContext('2d');
+
+  // Background
+  if (exportOpts.bg === 'dark') {
+    ectx.fillStyle = '#0e0f11';
+    ectx.fillRect(0, 0, totalW, totalH);
+  } else if (exportOpts.bg === 'light') {
+    ectx.fillStyle = '#f5f4f0';
+    ectx.fillRect(0, 0, totalW, totalH);
+  }
+
+  // Render image data at r× — pixel-exact, no smoothing
+  const dmin = state.dispMin, dmax = state.dispMax, drange = dmax - dmin || 1;
+  const srcImg = ctx.createImageData(dW, dH);
+  for (let i = 0; i < dW * dH; i++) {
+    let t = Math.max(0, Math.min(1, (state.processed[i] - dmin) / drange));
+    const rgb = cmapLookup(t, state.colormap);
+    srcImg.data[i*4]   = rgb[0];
+    srcImg.data[i*4+1] = rgb[1];
+    srcImg.data[i*4+2] = rgb[2];
+    srcImg.data[i*4+3] = 255;
+  }
+  const nativeC = document.createElement('canvas');
+  nativeC.width = dW; nativeC.height = dH;
+  nativeC.getContext('2d').putImageData(srcImg, 0, 0);
+  const scaledC = document.createElement('canvas');
+  scaledC.width = dW*r; scaledC.height = dH*r;
+  const sctx = scaledC.getContext('2d');
+  sctx.imageSmoothingEnabled = false;
+  sctx.drawImage(nativeC, 0, 0, dW*r, dH*r);
+  ectx.drawImage(scaledC, pad, pad);
+
+  // Colorbar
+  if (exportOpts.colorbar) {
+    const cbX  = pad + imageAreaW + pad;
+    const barH = dH * r;
+    // Bar gradient
+    for (let y = 0; y < barH; y++) {
+      const t = 1 - y / barH;
+      const rgb = cmapLookup(t, state.colormap);
+      ectx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ectx.fillRect(cbX, pad + y, cbBarW, 1);
+    }
+    // Ticks + labels
+    const textColor = exportOpts.bg === 'light' ? '#333' : '#c0beba';
+    ectx.fillStyle = textColor;
+    ectx.font = `${fontSize}px DM Mono, monospace`;
+    ectx.textAlign = 'left';
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(t => {
+      const y = pad + Math.round((1 - t) * barH);
+      const nm = (nmMin + t * (nmMax - nmMin)).toFixed(1);
+      // tick line
+      ectx.fillRect(cbX + cbBarW, y, cbTickW, Math.max(1, Math.round(r * 0.5)));
+      // label
+      ectx.fillText(nm, cbX + cbBarW + cbTickW + Math.round(3*r), y + Math.round(fontSize * 0.35));
+    });
+    // "nm" unit below bar
+    ectx.fillStyle = textColor;
+    ectx.fillText('nm', cbX, pad + barH + Math.round(fontSize * 1.2));
+  }
+
+  // Scale bar (inside image, bottom-left)
+  if (exportOpts.scalebar) {
+    const scaleNm    = state.scanX >= 5 ? 1000 : state.scanX >= 2 ? 500 : state.scanX >= 1 ? 200 : 100;
+    const scaleLabel = scaleNm >= 1000 ? `${scaleNm/1000} μm` : `${scaleNm} nm`;
+    const scalePx    = Math.round(scaleNm / (state.scanX * 1000) * dW * r);
+    const sbX = pad + Math.round(14 * r);
+    const sbY = pad + dH*r - Math.round(20 * r);
+    ectx.fillStyle = 'rgba(255,255,255,0.92)';
+    ectx.fillRect(sbX, sbY + Math.round(fontSize * 0.7), scalePx, Math.round(2.5 * r));
+    ectx.font = `${fontSize}px DM Mono, monospace`;
+    ectx.textAlign = 'left';
+    ectx.fillText(scaleLabel, sbX, sbY);
+  }
+
+  // Footer — two lines below image
+  if (exportOpts.footer) {
+    const textColor = exportOpts.bg === 'light' ? '#444' : '#9a9690';
+    ectx.fillStyle = textColor;
+    ectx.font = `${fontSize}px DM Mono, monospace`;
+    ectx.textAlign = 'left';
+    const fy = pad + dH*r + Math.round(16 * r);
+    ectx.fillText(footLine1, pad, fy);
+    ectx.fillText(footLine2, pad, fy + Math.round(fontSize * 1.6));
+  }
+
+  const filename = (document.getElementById('exp-filename')?.value || 'clearafm-figure').replace(/[^a-z0-9_\-]/gi, '_');
+  const link = document.createElement('a');
+  link.download = filename + '.png';
+  link.href = ec.toDataURL('image/png');
+  link.click();
+  logOp(`Exported ${ec.width}×${ec.height}px PNG (${r}×)`, 'ok');
+  toast(`✓ Saved ${filename}.png to Downloads`);
+}
+
+// ═══════════════════════════════════════════════════════
+// AI ANALYSIS
+// ═══════════════════════════════════════════════════════
+async function runAIAnalysis() {
+  if (!state.processed) { toast('Load an image first'); return; }
+  setAIState('thinking');
+  const imageB64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+  const rq = document.getElementById('s-rq').textContent;
+  const ra = document.getElementById('s-ra').textContent;
+  const rsk = document.getElementById('s-rsk').textContent;
+  const zrange = document.getElementById('s-zrange').textContent;
+  const step = document.getElementById('s-step').textContent;
+
+  const prompt = `You are an expert AFM (atomic force microscopy) surface scientist specializing in oxide substrates for epitaxial thin film growth. Your lab uses SrTiO3, LaAlO3, SLAO (SrLaAlO4), and YAlO3 substrates.
+
+Analyze this AFM image with these pre-computed statistics:
+- Rq (RMS roughness): ${rq} nm
+- Ra (mean roughness): ${ra} nm  
+- Rsk (skewness): ${rsk}
+- Z range: ${zrange} nm
+- Estimated step height: ${step} nm
+- Scan size: ${state.scanX} × ${state.scanY} μm
+
+Provide analysis covering:
+1. Surface quality (terraces visible? well-defined step edges?)
+2. Step-terrace structure assessment (if present)
+3. Contamination or defects visible
+4. Scan artifacts (horizontal lines, tip artifacts, feedback oscillation)
+5. Substrate suitability for epitaxial growth (yes/no + brief reason)
+6. One specific recommendation for improvement
+
+Format: 5-6 concise sentences. Use precise surface science terminology. Be direct and critical.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 400,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageB64 } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || data.error?.message || 'No response.';
+    setAIState('ready', text);
+    logOp('AI analysis complete', 'ok');
+  } catch(err) {
+    setAIState('error', 'Analysis failed — check connection.');
+    logOp('AI analysis failed: ' + err.message, 'err');
+  }
+}
+
+async function runAIStats() {
+  if (!state.processed) { toast('Load an image first'); return; }
+  setAIState('thinking');
+  const rq = document.getElementById('s-rq').textContent;
+  const ra = document.getElementById('s-ra').textContent;
+  const rsk = document.getElementById('s-rsk').textContent;
+  const rku = document.getElementById('s-rku').textContent;
+  const zrange = document.getElementById('s-zrange').textContent;
+  const step = document.getElementById('s-step').textContent;
+
+  const prompt = `You are an expert in surface metrology and AFM analysis of oxide substrates.
+
+Interpret these surface statistics from an AFM scan:
+- Rq: ${rq} nm, Ra: ${ra} nm
+- Skewness (Rsk): ${rsk}
+- Kurtosis (Rku): ${rku}
+- Z range: ${zrange} nm
+- Estimated step height: ${step} nm
+- Scan: ${state.scanX}×${state.scanY} μm
+
+Explain what each value tells us about this surface in 4-5 sentences. Focus on: what skewness/kurtosis indicate about surface morphology, whether roughness is acceptable for epitaxial growth, and what the step height estimate suggests about substrate preparation quality. Be specific and technical.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 350,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || data.error?.message || 'No response.';
+    setAIState('ready', text);
+    logOp('AI stats interpretation complete', 'ok');
+  } catch(err) {
+    setAIState('error', 'Analysis failed: ' + err.message);
+  }
+}
+
+function setAIState(state_name, text) {
+  const dot = document.getElementById('ai-dot');
+  const ph = document.getElementById('ai-placeholder');
+  const resp = document.getElementById('ai-response');
+  dot.className = 'ai-dot';
+  if (state_name === 'thinking') {
+    dot.classList.add('thinking');
+    ph.style.display = 'block';
+    ph.innerHTML = '<span style="color:var(--amber)">Analyzing surface...</span>';
+    resp.style.display = 'none';
+  } else if (state_name === 'ready') {
+    dot.classList.add('ready');
+    ph.style.display = 'none';
+    resp.style.display = 'block';
+    resp.textContent = text;
+  } else if (state_name === 'error') {
+    ph.style.display = 'block';
+    ph.innerHTML = `<span style="color:var(--red)">${text}</span>`;
+    resp.style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => {
+    if (el.textContent.trim() === t) el.classList.add('active');
+  });
+  // Show/hide tab panels
+  const tabs = ['process','compare','export'];
+  tabs.forEach(name => {
+    const el = document.getElementById('tab-' + name);
+    if (!el) return;
+    if (name === t) {
+      el.style.display = name === 'process' ? 'contents' : 'flex';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+  if (t === 'export') updateExportPreview();
+}
+
+// ═══════════════════════════════════════════════════════
+// COMPARE
+// ═══════════════════════════════════════════════════════
+const cmpState = { a: null, b: null };
+
+function loadCompareFile(event, side) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const label = document.getElementById('cmp-label-' + side);
+  label.textContent = file.name.slice(0, 22);
+
+  const onLoaded = (data, W, H, zScale) => {
+    cmpState[side] = { data, W, H, zScale };
+    renderCompare(side);
+    calcCompareStats(side);
+  };
+
+  if (ext === 'ibw') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const buf = e.target.result;
+        const dv = new DataView(buf);
+        let le = true;
+        let version = dv.getInt16(0, true);
+        if (version < 1 || version > 10) { version = dv.getInt16(0, false); le = false; }
+        const WO = 64;
+        const npnts  = dv.getInt32(WO + 12, le);
+        const nDim   = [dv.getInt32(WO+68,le), dv.getInt32(WO+72,le)];
+        const W = nDim[0] || Math.round(Math.sqrt(npnts));
+        const H = nDim[1] || W;
+        const wfmSize = dv.getInt32(4, le);
+        const formulaSz = dv.getInt32(8, le);
+        const noteSize = dv.getInt32(12, le);
+        const noteOffset = 64 + wfmSize + formulaSz;
+        let note = '';
+        if (noteSize > 0 && noteOffset + noteSize <= buf.byteLength)
+          note = new TextDecoder('ascii',{fatal:false}).decode(new Uint8Array(buf, noteOffset, noteSize));
+        const zScale = parseNoteValue(note, ['ZScanSize','ZRange','HeightRange']) * 1e9 || 20;
+        const raw = new Float32Array(W * H);
+        for (let i = 0; i < W*H; i++) raw[i] = dv.getFloat32(384 + i*4, le);
+        let mn = Infinity, mx = -Infinity;
+        for (let i = 0; i < raw.length; i++) { if (raw[i]<mn) mn=raw[i]; if (raw[i]>mx) mx=raw[i]; }
+        const rng = mx - mn || 1;
+        const norm = new Float32Array(W*H);
+        for (let i = 0; i < raw.length; i++) norm[i] = (raw[i]-mn)/rng;
+        onLoaded(norm, W, H, zScale);
+      } catch(err) { toast('Compare load error: ' + err.message); }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const tc = document.createElement('canvas');
+        tc.width = img.width; tc.height = img.height;
+        const tctx = tc.getContext('2d');
+        tctx.drawImage(img, 0, 0);
+        const px = tctx.getImageData(0,0,img.width,img.height).data;
+        const norm = new Float32Array(img.width * img.height);
+        for (let i = 0; i < norm.length; i++)
+          norm[i] = (px[i*4]*0.299 + px[i*4+1]*0.587 + px[i*4+2]*0.114) / 255;
+        onLoaded(norm, img.width, img.height, 20);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function renderCompare(side) {
+  const s = cmpState[side];
+  if (!s) return;
+  const cvs = document.getElementById('cmp-canvas-' + side);
+  const wrap = document.getElementById('cmp-wrap-' + side);
+  cvs.width  = s.W;
+  cvs.height = s.H;
+  const cctx = cvs.getContext('2d');
+  const imgData = cctx.createImageData(s.W, s.H);
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < s.data.length; i++) { if(s.data[i]<mn) mn=s.data[i]; if(s.data[i]>mx) mx=s.data[i]; }
+  const rng = mx - mn || 1;
+  for (let i = 0; i < s.W * s.H; i++) {
+    const t = (s.data[i] - mn) / rng;
+    const rgb = cmapLookup(t, state.colormap);
+    imgData.data[i*4]   = rgb[0];
+    imgData.data[i*4+1] = rgb[1];
+    imgData.data[i*4+2] = rgb[2];
+    imgData.data[i*4+3] = 255;
+  }
+  cctx.putImageData(imgData, 0, 0);
+  // CSS fit
+  const maxW = (wrap.clientWidth  || 400) - 20;
+  const maxH = (wrap.clientHeight || 400) - 20;
+  const scale = Math.min(maxW/s.W, maxH/s.H, 1);
+  cvs.style.width  = Math.round(s.W * scale) + 'px';
+  cvs.style.height = Math.round(s.H * scale) + 'px';
+  cvs.style.display = 'block';
+  document.getElementById('cmp-empty-' + side).style.display = 'none';
+}
+
+function calcCompareStats(side) {
+  const s = cmpState[side];
+  if (!s) return;
+  const vals = Array.from(s.data);
+  const n = vals.length;
+  const mean = vals.reduce((a,b)=>a+b,0)/n;
+  const variance = vals.reduce((a,b)=>a+(b-mean)**2,0)/n;
+  const rq = (Math.sqrt(variance) * s.zScale).toFixed(3);
+  const ra = (vals.reduce((a,b)=>a+Math.abs(b-mean),0)/n * s.zScale).toFixed(3);
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const m3 = vals.reduce((a,b)=>a+(b-mean)**3,0)/n;
+  const rsk = (m3 / Math.pow(variance,1.5)).toFixed(3);
+  const zr = ((mx-mn)*s.zScale).toFixed(2);
+  document.getElementById('cmp-rq-'  + side).textContent = rq;
+  document.getElementById('cmp-ra-'  + side).textContent = ra;
+  document.getElementById('cmp-rsk-' + side).textContent = rsk;
+  document.getElementById('cmp-zr-'  + side).textContent = zr;
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT OPTIONS
+// ═══════════════════════════════════════════════════════
+const exportOpts = { bg: 'dark', scalebar: true, colorbar: true, footer: true, res: 2 };
+
+function setExportOpt(key, val) {
+  exportOpts[key] = val;
+  // Update button states
+  const prefix = 'exp-' + key + '-';
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach(b => b.classList.remove('active-op'));
+  const btnId = prefix + (typeof val === 'boolean' ? (val ? 'on' : 'off') : val + 'x');
+  const btn = document.getElementById(btnId);
+  if (btn) btn.classList.add('active-op');
+  updateExportPreview();
+}
+
+function updateExportPreview() {
+  const info = document.getElementById('exp-preview-info');
+  if (!info) return;
+  if (!state.processed) {
+    info.textContent = 'Load an image first to see export details.';
+    return;
+  }
+  const r = exportOpts.res;
+  const W = state.W * r;
+  const H = state.H * r;
+  const cbW = exportOpts.colorbar ? Math.round(60 * r) : 0;
+  const footH = exportOpts.footer ? Math.round(40 * r) : 0;
+  const totalW = W + cbW + Math.round(20 * r);
+  const totalH = H + footH + Math.round(20 * r);
+  const rq = document.getElementById('s-rq').textContent;
+  const ra = document.getElementById('s-ra').textContent;
+  info.innerHTML =
+    `output size: ${totalW} × ${totalH} px &nbsp;|&nbsp; ${r}× resolution<br>` +
+    `colormap: ${state.colormap} &nbsp;|&nbsp; scan: ${state.scanX} × ${state.scanY} μm<br>` +
+    `Rq: ${rq} nm &nbsp;|&nbsp; Ra: ${ra} nm<br>` +
+    `filename: <span style="color:var(--accent)">${document.getElementById('exp-filename').value || 'clearafm-figure'}.png</span>`;
+}
+
+function switchRTab(t) {
+  document.querySelectorAll('.r-tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.r-pane').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.r-tab').forEach(el => {
+    if (el.textContent.trim() === t) el.classList.add('active');
+  });
+  const pane = document.getElementById('rp-' + t);
+  if (pane) pane.classList.add('show');
+}
+
+function logOp(msg, type) {
+  state.operationsLog.push({ msg, type, time: new Date().toLocaleTimeString() });
+  const container = document.getElementById('op-log-entries');
+  const entry = document.createElement('div');
+  entry.className = `op-entry ${type || ''}`;
+  entry.textContent = msg;
+  container.appendChild(entry);
+  container.scrollTop = container.scrollHeight;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function updateParams() {
+  state.scanX = parseFloat(document.getElementById('p-sx').value) || 5;
+  state.scanY = parseFloat(document.getElementById('p-sy').value) || 5;
+  state.zScale = parseFloat(document.getElementById('p-zs').value) || 20;
+  if (state.processed) computeStats();
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+buildColormapGrid();
+initTpHandles();
+logOp('ClearAFM v0.2 initialized', 'ok');
+logOp('Load an AFM image to begin', '');
+</script>
+</body>
+</html>
