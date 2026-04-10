@@ -688,7 +688,7 @@ input[type=range]::-webkit-slider-runnable-track {
 <!-- TOPBAR -->
 <div class="topbar">
   <div class="logo">
-    <span class="logo-name">Clear<em>AFM</em></span>
+    <span class="logo-name">Pen<em>AFM</em></span>
     <span class="logo-tag">surface analysis · v0.3</span>
   </div>
   <div class="topbar-center">
@@ -2680,7 +2680,7 @@ function exportFigure() {
   // Footer text — measure on a temp canvas to get exact pixel width
   const rq = document.getElementById('s-rq').textContent;
   const ra = document.getElementById('s-ra').textContent;
-  const footLine1 = `ClearAFM · Mundy Lab, Harvard University`;
+  const footLine1 = `Pen AFM · Mundy Lab, Harvard University`;
   const footLine2 = `Rq: ${rq} nm  Ra: ${ra} nm  |  ${state.scanX}×${state.scanY} μm  z: ${state.zScale} nm  |  ${state.colormap}`;
   const footH = exportOpts.footer ? Math.round(42 * r) : 0;
 
